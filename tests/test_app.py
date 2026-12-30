@@ -123,6 +123,20 @@ def test_people_only_reach_their_own_entries(login):
     assert other_aud.post(f"/counts/{counted}/remove").status_code == 403
 
 
+@pytest.mark.parametrize("username, name, access", [
+    ("admin", "Admin", "Admin"), ("vol", "Vol", "Volunteer"), ("aud", "Aud", "Stock auditor"),
+    ("both", "Both", "Volunteer, Stock auditor")])
+def test_header_shows_who_is_signed_in(login, username, name, access):
+    client = login(username)
+    for path in ("/", "/more", "/password", "/no-such-page"):
+        page = client.get(path, follow_redirects=True).get_data(as_text=True)
+        assert f"Signed in as {name} {access}" in words(page)
+
+
+def test_header_shows_nobody_when_signed_out(app):
+    assert "Signed in as" not in app.test_client().get("/login").get_data(as_text=True)
+
+
 # ---------- Donations and purchases ----------
 
 def test_donation_with_packs(login):

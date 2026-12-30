@@ -22,7 +22,6 @@
 </ul>
 {% endif %}
 <form method="post" action="{{ url_for('app.logout') }}">{{ csrf() }}
-  <p>Signed in as {{ g.user.name }} ({{ g.user.role_names }}).</p>
   <button class="secondary">Sign out</button>
 </form>
 {% endblock %}

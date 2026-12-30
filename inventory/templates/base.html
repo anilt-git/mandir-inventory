@@ -25,6 +25,9 @@
     {{ tab('more', 'More', ['app.entries', 'app.counts', 'app.items', 'app.people', 'app.activity']) }}
   </nav>
   {% endif %}
+  {% if g.user %}
+  <p class="whoami"><span class="sr">Signed in as </span><strong>{{ g.user.name }}</strong><span>{{ g.user.role_names }}</span></p>
+  {% endif %}
 </header>
 <main>
   <div role="status">
