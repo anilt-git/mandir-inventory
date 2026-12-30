@@ -1,6 +1,6 @@
-{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Add stock{% endblock %}
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Add New Stock{% endblock %}
 {% block main %}
-<h1>Add donation or purchase</h1>
+<h1>Add New Stock</h1>
 {% if not groups %}
 <p class="card">There are no items yet. {% if g.user.is_admin %}<a href="{{ url_for('app.items') }}">Add your first items</a>.{% else %}Ask an admin to add some.{% endif %}</p>
 {% else %}

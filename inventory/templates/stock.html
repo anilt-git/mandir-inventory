@@ -1,6 +1,6 @@
-{% extends "base.html" %}{% block title %}Stock{% endblock %}
+{% extends "base.html" %}{% block title %}Current Stock{% endblock %}
 {% block main %}
-<h1>Stock now</h1>
+<h1>Current Stock</h1>
 {% if not groups %}<p class="card">Welcome! <a href="{{ url_for('app.items') }}">Add the items you stock</a>, then <a href="{{ url_for('app.people') }}">create logins</a> for volunteers and auditors.</p>{% else %}
 <dl class="tiles">
   <div><dt>Last stock count</dt><dd>{{ last_count|day }}</dd></div>

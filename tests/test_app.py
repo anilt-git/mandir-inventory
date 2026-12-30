@@ -134,7 +134,21 @@ def test_header_shows_who_is_signed_in(login, username, name, access):
 
 
 def test_header_shows_nobody_when_signed_out(app):
-    assert "Signed in as" not in app.test_client().get("/login").get_data(as_text=True)
+    page = app.test_client().get("/login").get_data(as_text=True)
+    assert "Signed in as" not in page and "Logout" not in page
+
+
+@pytest.mark.parametrize("username, menu", [
+    ("admin", "Current Stock Add New Stock Stock Count Reports More"), ("vol", "Add New Stock More"),
+    ("aud", "Stock Count More"), ("both", "Add New Stock Stock Count More")])
+def test_menu_and_logout(login, username, menu):
+    client = login(username)
+    for path in ("/", "/more", "/no-such-page"):
+        page = client.get(path, follow_redirects=True).get_data(as_text=True)
+        assert menu + " Signed in as" in words(page)
+        assert page.count(">Logout</button>") == 1
+    assert client.post("/logout").location == "/login"
+    assert client.get("/more").location == "/login"
 
 
 # ---------- Donations and purchases ----------
@@ -305,6 +319,7 @@ def test_new_person_must_choose_a_password(login):
     admin.post("/people", data={"name": "Asha", "username": "Asha", "password": "temporary1", "can_receive": "on"})
     asha = login("asha", "temporary1")
     assert asha.get("/receive").location == "/password"
+    assert "Logout" in asha.get("/password").get_data(as_text=True)
     asha.post("/password", data={"current": "temporary1", "password": "my-own-pass", "again": "my-own-pass"})
     assert asha.get("/receive").status_code == 200
     assert login("asha", "temporary1").status == 200  # refused: the sign-in page again

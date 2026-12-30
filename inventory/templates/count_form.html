@@ -1,6 +1,6 @@
-{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Stock count{% endblock %}
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Stock Count{% endblock %}
 {% block main %}
-<h1>{{ 'Change stock count' if count else 'New stock count' }}</h1>
+<h1>{{ 'Change Stock Count' if count else 'Stock Count' }}</h1>
 {% if not groups %}<p class="card">There are no items yet. {% if g.user.is_admin %}<a href="{{ url_for('app.items') }}">Add your first items</a>.{% else %}Ask an admin to add some.{% endif %}</p>
 {% else %}
 <p>Enter what is on the shelf now. Leave a box blank if you didn't count that item, and enter 0 if it has run out.</p>

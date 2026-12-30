@@ -18,15 +18,16 @@
   <a class="brand" href="{{ url_for('app.home') }}">{{ config.MANDIR_NAME }} <span>Inventory</span></a>
   {% if g.user and not g.user.must_change_password %}
   <nav aria-label="Main">
-    {% if g.user.is_admin %}{{ tab('stock', 'Stock') }}{% endif %}
-    {% if g.user.can('receive') %}{{ tab('receive', 'Add') }}{% endif %}
-    {% if g.user.can('count') %}{{ tab('count_new', 'Count') }}{% endif %}
+    {% if g.user.is_admin %}{{ tab('stock', 'Current Stock') }}{% endif %}
+    {% if g.user.can('receive') %}{{ tab('receive', 'Add New Stock') }}{% endif %}
+    {% if g.user.can('count') %}{{ tab('count_new', 'Stock Count') }}{% endif %}
     {% if g.user.is_admin %}{{ tab('reports', 'Reports') }}{% endif %}
     {{ tab('more', 'More', ['app.entries', 'app.counts', 'app.items', 'app.people', 'app.activity']) }}
   </nav>
   {% endif %}
   {% if g.user %}
   <p class="whoami"><span class="sr">Signed in as </span><strong>{{ g.user.name }}</strong><span>{{ g.user.role_names }}</span></p>
+  <form method="post" action="{{ url_for('app.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="logout">Logout</button></form>
   {% endif %}
 </header>
 <main>

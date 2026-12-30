@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}More{% endblock %}
+{% extends "base.html" %}{% block title %}More{% endblock %}
 {% block main %}
 <h1>More</h1>
 <ul class="menu">
@@ -21,7 +21,4 @@
   <li><a href="{{ url_for('app.export', name='counts') }}">Stock counts</a></li>
 </ul>
 {% endif %}
-<form method="post" action="{{ url_for('app.logout') }}">{{ csrf() }}
-  <button class="secondary">Sign out</button>
-</form>
 {% endblock %}
