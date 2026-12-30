@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}More{% endblock %}
+{% block main %}
+<h1>More</h1>
+<ul class="menu">
+  {% if g.user.is_admin %}
+  <li><a href="{{ url_for('app.items') }}">Items and categories</a></li>
+  <li><a href="{{ url_for('app.people') }}">People and logins</a></li>
+  {% endif %}
+  {% if g.user.can('receive') %}<li><a href="{{ url_for('app.entries') }}">{{ 'All' if g.user.is_admin else 'My' }} donations and purchases</a></li>{% endif %}
+  {% if g.user.can('count') %}<li><a href="{{ url_for('app.counts') }}">{{ 'All' if g.user.is_admin else 'My' }} stock counts</a></li>{% endif %}
+  {% if g.user.is_admin %}
+  <li><a href="{{ url_for('app.activity') }}">Activity history</a></li>
+  {% endif %}
+  <li><a href="{{ url_for('app.password') }}">Change password</a></li>
+</ul>
+{% if g.user.is_admin %}
+<h2>Download for Excel or Google Sheets</h2>
+<ul class="menu">
+  <li><a href="{{ url_for('app.export', name='stock') }}">Current stock</a></li>
+  <li><a href="{{ url_for('app.export', name='entries') }}">Donations and purchases</a></li>
+  <li><a href="{{ url_for('app.export', name='counts') }}">Stock counts</a></li>
+</ul>
+{% endif %}
+<form method="post" action="{{ url_for('app.logout') }}">{{ csrf() }}
+  <p>Signed in as {{ g.user.name }} ({{ g.user.role_names }}).</p>
+  <button class="secondary">Sign out</button>
+</form>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}Stock{% endblock %}
+{% block main %}
+<h1>Stock now</h1>
+{% if not groups %}<p class="card">Welcome! <a href="{{ url_for('app.items') }}">Add the items you stock</a>, then <a href="{{ url_for('app.people') }}">create logins</a> for volunteers and auditors.</p>{% else %}
+<dl class="tiles">
+  <div><dt>Last stock count</dt><dd>{{ last_count|day }}</dd></div>
+  <div><dt>Spent this month</dt><dd>{{ spent|money }}</dd></div>
+  <div><dt>Donations this month</dt><dd>{{ donations }}</dd></div>
+</dl>
+{% if days_since is not none and days_since > 14 %}<p class="flash error">The last count was {{ days_since }} days ago. Stock levels may be out of date.</p>{% endif %}
+{% if low %}
+<section class="card low"><h2>⚠ Running low</h2>
+  <ul>{% for item in low %}<li>{{ item.label }}: <strong>{{ history[item.id].stock|qty }} {{ item.unit }}</strong> left (alert at {{ item.low_level|qty }})</li>{% endfor %}</ul>
+</section>{% endif %}
+{% for category, items in groups.items() %}
+<section class="card"><h2>{{ category }}</h2>
+  <table>
+    <thead><tr><th>Type</th><th class="num">In stock</th><th class="num">Last counted</th></tr></thead>
+    <tbody>{% for item in items %}{% set h = history[item.id] %}
+      <tr><td><a href="{{ url_for('app.reports', item=item.id) }}">{{ item.name }}</a></td><td class="num"><strong>{{ h.stock|qty }}</strong> {{ item.unit }}</td><td class="num">{{ h.last_count|day }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</section>
+{% endfor %}
+<p class="hint">In stock is the last count plus everything received since. Anything used since the last count isn't known yet.</p>
+{% endif %}
+{% endblock %}

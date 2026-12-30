@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Stock count{% endblock %}
+{% block main %}
+<h1>{{ 'Change stock count' if count else 'New stock count' }}</h1>
+{% if not groups %}<p class="card">There are no items yet. {% if g.user.is_admin %}<a href="{{ url_for('app.items') }}">Add your first items</a>.{% else %}Ask an admin to add some.{% endif %}</p>
+{% else %}
+<p>Enter what is on the shelf now. Leave a box blank if you didn't count that item, and enter 0 if it has run out.</p>
+<p class="hint">Make sure today's donations and purchases are entered before you save the count.</p>
+<form method="post" id="count-form" {% if not count %}data-draft="count-draft-{{ g.user.id }}"{% endif %}>{{ csrf() }}
+  {% if not count %}<input type="hidden" name="token" value="{{ form.token }}">{% endif %}
+  <p class="flash" id="draft-note" hidden>We restored the count you hadn't saved. <button type="button" class="link" id="draft-clear">Start again</button></p>
+  <div class="card">
+    <label>Date counted <input name="date" type="date" value="{{ form.date }}" max="{{ today }}" required></label>
+    <label>Find an item <input type="search" id="find" placeholder="Rice, dal, oil"></label>
+  </div>
+  {% for category, items in groups.items() %}
+  <section class="card count-group">
+    <h2>{{ category }}</h2>
+    {% for item in items %}
+    <label class="count-row" data-name="{{ item.label|lower }}"><span>{{ item.name }}</span>
+      <input name="item-{{ item.id }}" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="{{ form['item-' ~ item.id] }}"><span class="unit">{{ item.unit }}</span></label>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  <div class="card"><label>Note (optional) <input name="note" maxlength="200" value="{{ form.note }}"></label></div>
+  <div class="savebar"><span id="progress" aria-live="polite"></span><button>{{ 'Save changes' if count else 'Save count' }}</button></div>
+</form>
+{% endif %}
+{% if not count %}<p><a href="{{ url_for('app.counts') }}">See or fix past counts</a></p>{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}{{ item.label }}{% endblock %}
+{% block main %}
+<h1>{{ item.label }}</h1>
+<form method="post" class="card">{{ csrf() }}
+  <label>Category <input name="category" list="categories" maxlength="60" value="{{ item.category.name }}" autocomplete="off" required></label>
+  <datalist id="categories">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+  <label>Type <input name="name" maxlength="60" value="{{ item.name }}" required></label>
+  <label>Unit <select name="unit" {{ 'disabled' if in_use }}>{% for u in units %}<option {{ 'selected' if item.unit == u }}>{{ u }}</option>{% endfor %}</select>{% if in_use %}<small>The unit is locked because this item already has entries. To use another unit, archive this item and add a new one.</small>{% endif %}</label>
+  <label>Low stock alert (optional) <input name="low_level" inputmode="decimal" value="{{ item.low_level|qty }}"></label>
+  <button>Save</button>
+</form>
+<form method="post">{{ csrf() }}
+  {% if not item.active %}<button class="secondary" name="action" value="restore">Restore item</button>
+  {% elif in_use %}<button class="secondary" name="action" value="archive">Archive item</button><p class="hint">Archiving hides it from forms and keeps its history.</p>
+  {% else %}<button class="secondary" name="action" value="delete">Delete item</button>{% endif %}
+</form>
+{% endblock %}

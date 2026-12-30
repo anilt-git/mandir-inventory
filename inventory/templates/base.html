@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7a1f2b">
+  <title>{% block title %}Inventory{% endblock %} · {{ config.MANDIR_NAME }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+{% macro tab(endpoint, label, also=()) -%}
+  <a href="{{ url_for('app.' ~ endpoint) }}" {% if request.endpoint in ['app.' ~ endpoint] + also|list %}aria-current="page"{% endif %}>{{ label }}</a>
+{%- endmacro %}
+<header>
+  <a class="brand" href="{{ url_for('app.home') }}">{{ config.MANDIR_NAME }} <span>Inventory</span></a>
+  {% if g.user and not g.user.must_change_password %}
+  <nav aria-label="Main">
+    {% if g.user.is_admin %}{{ tab('stock', 'Stock') }}{% endif %}
+    {% if g.user.can('receive') %}{{ tab('receive', 'Add') }}{% endif %}
+    {% if g.user.can('count') %}{{ tab('count_new', 'Count') }}{% endif %}
+    {% if g.user.is_admin %}{{ tab('reports', 'Reports') }}{% endif %}
+    {{ tab('more', 'More', ['app.entries', 'app.counts', 'app.items', 'app.people', 'app.activity']) }}
+  </nav>
+  {% endif %}
+</header>
+<main>
+  <div role="status">
+  {% for kind, message in get_flashed_messages(with_categories=true) %}
+    <p class="flash {{ 'error' if kind == 'error' }}">{{ message }}</p>
+  {% endfor %}
+  </div>
+  {% block main %}{% endblock %}
+</main>
+</body>
+</html>

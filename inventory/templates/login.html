@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Sign in{% endblock %}
+{% block main %}
+<form method="post" class="card narrow">{{ csrf() }}
+  <h1>Sign in</h1>
+  <label>Username <input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" required></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+  <button>Sign in</button>
+  <p class="hint">Forgot your password? Ask a Mandir admin to reset it.</p>
+</form>
+{% endblock %}

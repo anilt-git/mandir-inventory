@@ -1,0 +1,24 @@
+# Render reads this file to host the app. Values marked "sync: false" are asked for once, on Render's site.
+services:
+  - type: web
+    name: mandir-inventory
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn "inventory:create_app()" --workers 1 --threads 8 --timeout 90
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL # the connection string from Neon
+        sync: false
+      - key: SETUP_CODE # any 8+ characters; needed once to create the first admin
+        sync: false
+      - key: MANDIR_NAME # shown at the top of every page
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: APP_TIMEZONE
+        value: America/Chicago
+      - key: CURRENCY
+        value: $

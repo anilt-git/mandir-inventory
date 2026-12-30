@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Set up{% endblock %}
+{% block main %}
+<form method="post" class="card narrow">{{ csrf() }}
+  <h1>Create the first admin</h1>
+  <label>Setup code <input name="code" autocomplete="off" required><small>The SETUP_CODE you chose when hosting the app.</small></label>
+  <label>Your name <input name="name" autocomplete="name" value="{{ request.form.name }}" required></label>
+  <label>Username <input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" value="{{ request.form.username }}" required></label>
+  <label>Password <input name="password" type="password" autocomplete="new-password" minlength="8" required><small>At least 8 characters.</small></label>
+  <button>Create admin</button>
+</form>
+{% endblock %}

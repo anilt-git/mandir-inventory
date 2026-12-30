@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Items{% endblock %}
+{% block main %}
+<h1>Items and categories</h1>
+<form method="post" class="card">{{ csrf() }}
+  <h2>Add items</h2>
+  <label>Category <input name="category" list="categories" maxlength="60" value="{{ form.category }}" placeholder="Rice" autocomplete="off" required><small>Pick an existing category or type a new one.</small></label>
+  <datalist id="categories">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+  <label>Types, one per line <textarea name="names" rows="3" placeholder="Basmati&#10;Sona Masoori" required>{{ form.names }}</textarea></label>
+  <div class="pair">
+    <label>Unit <select name="unit">{% for u in units %}<option {{ 'selected' if form.unit == u }}>{{ u }}</option>{% endfor %}</select></label>
+    <label>Low stock alert (optional) <input name="low_level" inputmode="decimal" value="{{ form.low_level }}"></label>
+  </div>
+  <button>Add</button>
+</form>
+{% for category, items in groups.items() %}
+<section><h2>{{ category }}</h2>
+<ul class="menu">{% for i in items %}<li><a href="{{ url_for('app.item_edit', item_id=i.id) }}">{{ i.name }} <span class="hint">{{ i.unit }}{% if i.low_level is not none %}, alert at {{ i.low_level|qty }}{% endif %}</span></a></li>{% endfor %}</ul></section>
+{% endfor %}
+{% if archived %}<section><h2>Archived</h2><ul class="menu">{% for i in archived %}<li><a href="{{ url_for('app.item_edit', item_id=i.id) }}">{{ i.label }}</a></li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

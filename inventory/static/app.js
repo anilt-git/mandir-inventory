@@ -1,0 +1,94 @@
+// Small conveniences only. Every form still works if this file fails to load.
+const $ = (selector) => document.querySelector(selector);
+
+// Ask before removing something, and stop accidental double taps on Save.
+document.addEventListener("submit", (event) => {
+  const form = event.target;
+  if (form.dataset.confirm && !confirm(form.dataset.confirm)) return event.preventDefault();
+  if (form.method === "post") {
+    // Disable after the browser has read the form, so the button's value is still sent.
+    setTimeout(() => form.querySelectorAll("button").forEach((b) => (b.disabled = true)));
+  }
+});
+// Coming back with the Back button should leave the form usable.
+addEventListener("pageshow", () => document.querySelectorAll("button:disabled").forEach((b) => (b.disabled = false)));
+
+// Add page: show the cost box only for purchases, and work out the total.
+const receive = $("#receive-form");
+if (receive) {
+  const update = () => {
+    const purchase = receive.elements.kind.value === "purchase";
+    $("#cost").hidden = !purchase;
+    receive.elements.cost.required = purchase;
+    const unit = $("#receive-form [name=item]").selectedOptions[0]?.dataset.unit || "";
+    $("#unit").textContent = unit && ` (${unit})`;
+    const read = (name) => Number(receive.elements[name].value.replaceAll(",", ""));
+    const total = read("packs") * read("quantity");
+    $("#total").textContent = total > 0 ? `Total: ${total.toLocaleString("en-US", { maximumFractionDigits: 3 })} ${unit}` : "";
+  };
+  receive.addEventListener("input", update);
+  update();
+}
+
+// Count page: search, progress, and a draft kept on this phone until it is saved.
+const count = $("#count-form");
+if (count) {
+  const rows = [...document.querySelectorAll(".count-row")];
+  const progress = () => {
+    const done = rows.filter((row) => row.querySelector("input").value.trim()).length;
+    $("#progress").textContent = `${done} of ${rows.length} counted`;
+  };
+  $("#find").addEventListener("input", (event) => {
+    const words = event.target.value.toLowerCase().split(/\s+/);
+    rows.forEach((row) => (row.hidden = !words.every((word) => row.dataset.name.includes(word))));
+    document.querySelectorAll(".count-group").forEach((g) => (g.hidden = !g.querySelector(".count-row:not([hidden])")));
+  });
+  $("#find").addEventListener("keydown", (event) => event.key === "Enter" && event.preventDefault());
+
+  // The phone keyboard's Enter key moves to the next item, so it can't save half a count.
+  rows.forEach((row) => row.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const visible = rows.filter((r) => !r.hidden);
+    visible[visible.indexOf(row) + 1]?.querySelector("input").focus();
+  }));
+
+  const key = count.dataset.draft;
+  const saved = (element) => element.name && element.name !== "csrf_token";
+  if (key) {
+    try {
+      const draft = JSON.parse(localStorage.getItem(key));
+      if (draft) {
+        let restored = false;
+        for (const element of count.elements) {
+          if (!saved(element) || !(element.name in draft)) continue;
+          if (element.name !== "token" && element.value !== draft[element.name]) restored = true;
+          element.value = draft[element.name];
+        }
+        $("#draft-note").hidden = !restored;
+      }
+    } catch { /* storage is unavailable or unreadable: carry on without a draft */ }
+    $("#draft-clear").addEventListener("click", () => {
+      try { localStorage.removeItem(key); } catch { /* nothing to clear */ }
+      location.href = location.pathname;
+    });
+  }
+  count.addEventListener("input", (event) => {
+    progress();
+    if (!key || event.target.id === "find") return;
+    const draft = {};
+    for (const element of count.elements) if (saved(element)) draft[element.name] = element.value;
+    try { localStorage.setItem(key, JSON.stringify(draft)); } catch { /* private browsing */ }
+  });
+  progress();
+}
+const finished = $("[data-clear-draft]");
+if (finished) try { localStorage.removeItem(finished.dataset.clearDraft); } catch { /* nothing to clear */ }
+
+// Reports: show the date boxes only for custom dates.
+const report = $("#report-form");
+if (report) {
+  const update = () => document.querySelectorAll(".custom").forEach((el) => (el.hidden = report.elements.range.value !== "custom"));
+  report.addEventListener("change", update);
+  update();
+}

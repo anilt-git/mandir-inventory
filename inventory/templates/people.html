@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, roles %}{% block title %}People{% endblock %}
+{% block main %}
+<h1>People and logins</h1>
+<ul class="menu">{% for u in users %}<li><a href="{{ url_for('app.person', user_id=u.id) }}">{{ u.name }} <span class="hint">{{ u.username }}, {{ u.role_names }}{{ '' if u.active else ', turned off' }}</span></a></li>{% endfor %}</ul>
+<form method="post" class="card" autocomplete="off">{{ csrf() }}
+  <h2>Add a person</h2>
+  <label>Name <input name="name" maxlength="80" value="{{ form.name }}" required></label>
+  <label>Username <input name="username" autocapitalize="none" autocorrect="off" value="{{ form.username }}" required></label>
+  <label>First password <input name="password" autocomplete="off" autocapitalize="none" autocorrect="off" minlength="8" required><small>Tell them this in person. They must replace it when they first sign in.</small></label>
+  {{ roles(form) }}
+  <button>Create login</button>
+</form>
+{% endblock %}

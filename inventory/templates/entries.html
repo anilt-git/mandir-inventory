@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, pager %}{% block title %}Donations and purchases{% endblock %}
+{% block main %}
+<h1>{{ 'Donations and purchases' if g.user.is_admin else 'My entries' }}</h1>
+<p class="filters">{% for value, label in [('', 'All'), ('donation', 'Donations'), ('purchase', 'Purchases')] %}<a href="{{ url_for('app.entries', kind=value or none) }}" {% if kind == value %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</p>
+<p class="hint">Made a mistake? Remove the entry and add it again.</p>
+<ul class="list">
+{% for r in rows %}
+  <li>
+    <div>
+      <strong>{{ r.quantity|qty }} {{ r.item.unit }} {{ r.item.label }}</strong>
+      <span class="hint">{{ r.kind|capitalize }}{% if r.cost is not none %}, {{ r.cost|money }}{% endif %} · {{ r.date|day }}{% if r.party %} · {{ r.party }}{% endif %}{% if g.user.is_admin %} · entered by {{ r.created_by.name }}{% endif %}{% if r.note %}<br>{{ r.note }}{% endif %}</span>
+    </div>
+    <form method="post" action="{{ url_for('app.entry_remove', entry_id=r.id) }}" data-confirm="Remove {{ r.quantity|qty }} {{ r.item.unit }} of {{ r.item.label }}?">{{ csrf() }}<button class="link">Remove</button></form>
+  </li>
+{% else %}<li>Nothing here yet.</li>{% endfor %}
+</ul>
+{{ pager('app.entries', page, more, kind=kind or none) }}
+{% endblock %}

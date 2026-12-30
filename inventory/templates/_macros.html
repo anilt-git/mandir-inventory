@@ -1,0 +1,15 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro pager(endpoint, page, more) %}
+<p class="pager">
+  {% if page > 1 %}<a href="{{ url_for(endpoint, page=page - 1, **kwargs) }}">Newer</a>{% endif %}
+  {% if more %}<a href="{{ url_for(endpoint, page=page + 1, **kwargs) }}">Older</a>{% endif %}
+</p>
+{% endmacro %}
+{% macro roles(user) %}
+<fieldset>
+  <legend>What can they do?</legend>
+  <label class="check"><input type="checkbox" name="can_receive" {{ 'checked' if user.can_receive }}> Volunteer: add donations and purchases</label>
+  <label class="check"><input type="checkbox" name="can_count" {{ 'checked' if user.can_count }}> Stock auditor: enter stock counts</label>
+  <label class="check"><input type="checkbox" name="is_admin" {{ 'checked' if user.is_admin }}> Admin: everything, including reports, items and logins</label>
+</fieldset>
+{% endmacro %}

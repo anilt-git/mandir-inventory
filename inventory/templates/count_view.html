@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Count {{ count.date|day }}{% endblock %}
+{% block main %}
+<h1>Stock count, {{ count.date|day }}</h1>
+<p>{{ lines|length }} item{{ '' if lines|length == 1 else 's' }} counted by {{ count.created_by.name }}.{% if count.note %} Note: {{ count.note }}{% endif %}</p>
+{% if request.args.get('saved') %}<div data-clear-draft="count-draft-{{ g.user.id }}"></div>{% endif %}
+<div class="card scroll">
+<table>
+  <thead><tr><th>Item</th>{% if history %}<th class="num">Expected</th>{% endif %}<th class="num">Counted</th>{% if history %}<th class="num">Difference</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for line in lines %}
+  <tr><td>{{ line.item.label }}</td>
+    {% if history %}{% set h = history[line.item_id] %}{% set expected = h.expected[count.id] %}<td class="num">{{ expected|qty }}</td>{% endif %}
+    <td class="num"><strong>{{ line.quantity|qty }}</strong> {{ line.item.unit }}</td>
+    {% if history %}<td class="num">{% if expected >= line.quantity %}{{ (expected - line.quantity)|qty }} used{% elif h.opening_count == count.id %}opening stock{% else %}{{ (line.quantity - expected)|qty }} extra{% endif %}</td>{% endif %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if history %}<p class="hint">"Extra" means more was found than expected. Usually a donation or purchase wasn't entered, or an earlier count was too low.</p>{% endif %}
+<div class="actions">
+  <a class="button" href="{{ url_for('app.count_edit', count_id=count.id) }}">Fix this count</a>
+  <form method="post" action="{{ url_for('app.count_remove', count_id=count.id) }}" data-confirm="Remove this whole count?">{{ csrf() }}<button class="secondary">Remove</button></form>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Add stock{% endblock %}
+{% block main %}
+<h1>Add donation or purchase</h1>
+{% if not groups %}
+<p class="card">There are no items yet. {% if g.user.is_admin %}<a href="{{ url_for('app.items') }}">Add your first items</a>.{% else %}Ask an admin to add some.{% endif %}</p>
+{% else %}
+<form method="post" class="card" id="receive-form">{{ csrf() }}
+  <input type="hidden" name="token" value="{{ form.token }}">
+  <fieldset class="choice">
+    <legend>What is it?</legend>
+    <label><input type="radio" name="kind" value="donation" {{ 'checked' if form.kind != 'purchase' }}> <span>Donation</span></label>
+    <label><input type="radio" name="kind" value="purchase" {{ 'checked' if form.kind == 'purchase' }}> <span>Purchase</span></label>
+  </fieldset>
+  <label>Item
+    <select name="item" required>
+      <option value="">Choose an item</option>
+      {% for category, items in groups.items() %}
+      <optgroup label="{{ category }}">
+        {% for item in items %}<option value="{{ item.id }}" data-unit="{{ item.unit }}" {{ 'selected' if form.item == item.id|string }}>{{ item.name }} ({{ item.unit }})</option>{% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
+    <small>Not listed? {% if g.user.is_admin %}<a href="{{ url_for('app.items') }}">Add it to the items</a>.{% else %}Ask an admin to add it.{% endif %}</small>
+  </label>
+  <div class="pair">
+    <label>Packs or bags <input name="packs" inputmode="numeric" value="{{ form.packs }}" required></label>
+    <label>Quantity in each<span class="unit" id="unit"></span> <input name="quantity" inputmode="decimal" value="{{ form.quantity }}" required></label>
+  </div>
+  <p class="total" id="total" aria-live="polite"></p>
+  <label id="cost">Total cost ({{ config.CURRENCY }}) <input name="cost" inputmode="decimal" value="{{ form.cost }}"></label>
+  <label>Donor or store (optional) <input name="party" maxlength="80" value="{{ form.party }}"></label>
+  <label>Date received <input name="date" type="date" value="{{ form.date }}" max="{{ today }}" required></label>
+  <label>Note (optional) <input name="note" maxlength="200" value="{{ form.note }}"></label>
+  <button>Save</button>
+</form>
+{% endif %}
+<p><a href="{{ url_for('app.entries') }}">See or fix past entries</a></p>
+{% endblock %}

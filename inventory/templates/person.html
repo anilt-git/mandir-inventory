@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf, roles %}{% block title %}{{ user.name }}{% endblock %}
+{% block main %}
+<h1>{{ user.name }}</h1>
+<form method="post" class="card">{{ csrf() }}
+  <p>Username: <strong>{{ user.username }}</strong></p>
+  <label>Name <input name="name" maxlength="80" value="{{ user.name }}" required></label>
+  {{ roles(user) }}
+  <label class="check"><input type="checkbox" name="active" {{ 'checked' if user.active }}> Can sign in</label>
+  <button>Save</button>
+</form>
+<form method="post" class="card" autocomplete="off">{{ csrf() }}
+  <h2>Reset password</h2>
+  <label>New temporary password <input name="password" autocomplete="off" autocapitalize="none" autocorrect="off" minlength="8" required><small>They must replace it when they next sign in.</small></label>
+  <button class="secondary" name="action" value="reset">Reset password</button>
+</form>
+{% endblock %}
