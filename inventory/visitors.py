@@ -36,6 +36,9 @@ def visitors():
                 raise Invalid("Choose Afternoon or Evening.")
             count, note = int(number(form.get("count", ""), "Devotee count", 0, allow_zero=True)), text("note", "Note", 200)
             existing = find_count(day, session)
+            if existing and not existing.can_change(g.user):
+                raise Invalid(f"{describe(existing)} already has {existing.count:,}, entered by "
+                              f"{existing.entered_by.name}. Only they or an admin can change it.")
             # Replace a saved number only if this person has been shown it.
             if existing and form.get("seen") != str(existing.count):
                 form.update(seen=str(existing.count), note=note or existing.note)
@@ -44,10 +47,9 @@ def visitors():
             else:
                 if existing:
                     log(f"Changed devotee count for {describe(existing)}: {existing.count:,} → {count:,}")
-                    existing.count, existing.note = count, note
-                    existing.updated_at, existing.updated_by = utcnow(), g.user
+                    existing.count, existing.note, existing.updated_at = count, note, utcnow()
                 else:
-                    entry = VisitorCount(date=day, session=session, count=count, note=note, updated_by=g.user)
+                    entry = VisitorCount(date=day, session=session, count=count, note=note, entered_by=g.user)
                     db.session.add(entry)
                     log(f"Added devotee count for {describe(entry)}: {count:,}")
                 try:
@@ -74,14 +76,14 @@ def visitors_saved():
         entry = None
     if not entry:
         return jsonify(None)
-    return jsonify(count=entry.count, note=entry.note, by=entry.updated_by.name)
+    return jsonify(count=entry.count, note=entry.note, by=entry.entered_by.name, locked=not entry.can_change(g.user))
 
 
 @bp.post("/visitors/<int:entry_id>/remove")
 @needs("receive")
 def visitors_remove(entry_id):
     entry = db.session.get(VisitorCount, entry_id) or abort(404)
-    if not g.user.is_admin and entry.updated_by_id != g.user.id:
+    if not entry.can_change(g.user):
         abort(403)
     log(f"Removed devotee count for {describe(entry)}: {entry.count:,}")
     db.session.delete(entry)

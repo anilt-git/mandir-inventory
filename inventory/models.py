@@ -119,8 +119,12 @@ class VisitorCount(db.Model):
     count = db.Column(db.Integer, nullable=False)
     note = db.Column(db.String(200), nullable=False, default="")
     updated_at = db.Column(db.DateTime, nullable=False, default=utcnow)
-    updated_by_id = db.Column(db.ForeignKey("users.id"), nullable=False)
-    updated_by = db.relationship("User", lazy="joined")
+    # Whose count this is. An admin's correction leaves it unchanged, so the volunteer can still fix their own entry.
+    entered_by_id = db.Column("updated_by_id", db.ForeignKey("users.id"), nullable=False)
+    entered_by = db.relationship("User", lazy="joined")
+
+    def can_change(self, user):
+        return user.is_admin or self.entered_by_id == user.id
 
 
 class Activity(db.Model):

@@ -386,9 +386,9 @@ def test_bad_devotee_counts_are_refused(login, changes):
 
 def test_existing_devotee_count_is_shown_before_it_is_replaced(login):
     visit(login("vol"), "120", note="Diwali")
-    other = login("vol2")
+    other = login("admin")
     saved = other.get(f"/visitors/saved?date={ago(0)}&session=evening").json
-    assert saved == {"count": 120, "note": "Diwali", "by": "Vol"}
+    assert saved == {"count": 120, "note": "Diwali", "by": "Vol", "locked": False}
     assert other.get(f"/visitors/saved?date={ago(0)}&session=afternoon").json is None
     assert other.get("/visitors/saved?date=x").json is None
     page = visit(other, "90")
@@ -397,8 +397,23 @@ def test_existing_devotee_count_is_shown_before_it_is_replaced(login):
     visit(other, "90", seen="120", note="Diwali")
     db.session.expire_all()
     entry = VisitorCount.query.one()
-    assert (entry.count, entry.note, entry.updated_by.name) == (90, "Diwali", "Vol2")
+    assert (entry.count, entry.note, entry.entered_by.name) == (90, "Diwali", "Vol")
     assert "120 → 90" in Activity.query.order_by(Activity.id.desc()).first().what
+
+
+def test_volunteers_can_only_change_their_own_devotee_counts(login):
+    visit(login("vol"), "120", note="Diwali")
+    for username in ("vol2", "both"):
+        other = login(username)
+        assert other.get(f"/visitors/saved?date={ago(0)}&session=evening").json["locked"] is True
+        page = visit(other, "90", seen="120")
+        assert "already has 120, entered by Vol. Only they or an admin can change it." in page
+        assert "View only" in page and "Change" not in page.split("Recent counts")[1] and "Remove" not in page
+        db.session.expire_all()
+        assert (VisitorCount.query.one().count, VisitorCount.query.one().note) == (120, "Diwali")
+    visit(login("admin"), "130", seen="120")  # an admin can change anyone's, and it stays the volunteer's
+    page = visit(login("vol"), "140", seen="130")
+    assert "Saved: 140" in page and "Change Remove" in page and "View only" not in page
 
 
 def test_removing_a_devotee_count(login):
@@ -439,7 +454,7 @@ def test_quarterly_and_yearly_trends(login):
 def test_long_ranges_are_averaged_by_month(login):
     user = User.query.filter_by(username="vol").one()
     db.session.add_all([VisitorCount(date=date(2025, 1, 1) + timedelta(days=n), session="evening", count=10,
-                                     updated_by=user) for n in range(90)])
+                                     entered_by=user) for n in range(90)])
     db.session.commit()
     page = trends(login, "start=2025-01-01&end=2025-12-31")
     assert "Jan 2025 – 10 310 31" in page and "Long ranges are averaged by month" in page

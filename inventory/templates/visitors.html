@@ -22,12 +22,12 @@
   <li>
     <div>
       <strong>{{ '{:,}'.format(v.count) }} devotees</strong>
-      <span class="hint">{{ v.date.strftime('%a') }}, {{ v.date|day }} · {{ sessions[v.session] }} · {{ v.updated_by.name }}{% if v.note %}<br>{{ v.note }}{% endif %}</span>
+      <span class="hint">{{ v.date.strftime('%a') }}, {{ v.date|day }} · {{ sessions[v.session] }} · {{ v.entered_by.name }}{% if v.note %}<br>{{ v.note }}{% endif %}</span>
     </div>
-    <div class="row-actions">
+    {% if v.can_change(g.user) %}<div class="row-actions">
       <a href="{{ url_for('app.visitors', date=v.date, session=v.session) }}">Change</a>
-      {% if g.user.is_admin or v.updated_by_id == g.user.id %}<form method="post" action="{{ url_for('app.visitors_remove', entry_id=v.id) }}" data-confirm="Remove the count of {{ v.count }} for {{ v.date|day }}, {{ sessions[v.session] }}?">{{ csrf() }}<button class="link">Remove</button></form>{% endif %}
-    </div>
+      <form method="post" action="{{ url_for('app.visitors_remove', entry_id=v.id) }}" data-confirm="Remove the count of {{ v.count }} for {{ v.date|day }}, {{ sessions[v.session] }}?">{{ csrf() }}<button class="link">Remove</button></form>
+    </div>{% else %}<span class="view-only">View only</span>{% endif %}
   </li>
 {% else %}<li>No counts yet.</li>{% endfor %}
 </ul>

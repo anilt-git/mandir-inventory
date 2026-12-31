@@ -126,7 +126,8 @@ if (toggle) {
 // Devotee count: show what is already saved for the chosen date and session.
 const visitor = $("#visitor-form");
 if (visitor) {
-  const { date, session, seen, note } = visitor.elements;
+  const { date, session, seen, note, count: people } = visitor.elements;
+  const save = visitor.querySelector("button");
   let filled = null; // a note we copied from a saved count, so it doesn't follow to another date
   const check = async () => {
     const chosen = `${date.value} ${session.value}`;
@@ -141,11 +142,12 @@ if (visitor) {
     if (chosen !== `${date.value} ${session.value}`) return; // they changed it while we were waiting
     seen.value = saved ? saved.count : "";
     $("#already").hidden = !saved;
+    people.disabled = note.disabled = save.disabled = Boolean(saved?.locked);
     if (note.value === filled) note.value = "";
     filled = null;
     if (saved) {
-      $("#already").textContent = `Already saved: ${saved.count.toLocaleString("en-US")} devotees, entered by ${saved.by}. Saving will replace it.`;
-      if (!note.value) note.value = filled = saved.note;
+      $("#already").textContent = `Already saved: ${saved.count.toLocaleString("en-US")} devotees, entered by ${saved.by}. ${saved.locked ? "Only they or an admin can change it." : "Saving will replace it."}`;
+      if (!note.value && !saved.locked) note.value = filled = saved.note;
     }
   };
   date.addEventListener("change", check);

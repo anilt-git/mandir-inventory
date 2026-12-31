@@ -4,7 +4,7 @@ A small web app for tracking a mandir's stock: donations, purchases, stock count
 
 | Role | What they do |
 |---|---|
-| **Volunteer** | Adds donations, purchases and devotee counts |
+| **Volunteer** | Adds donations, purchases and devotee counts. Can change only the devotee counts they entered |
 | **Stock auditor** | Enters what is on the shelf, weekly or every two weeks |
 | **Admin** | Sees stock, consumption and devotee trends, and manages items and logins. Can also do everything above |
 

@@ -45,6 +45,7 @@ legend { font-weight: 600; margin-bottom: .25rem; padding: 0; }
 button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: .6rem 1.5rem; font: inherit; font-weight: 700; color: #fff; background: var(--action); border: 1px solid var(--action); border-radius: 1.6rem; text-decoration: none; cursor: pointer; }
 .card > button { width: 100%; }
 button:disabled { opacity: .6; }
+input:disabled, select:disabled { background: #eee; cursor: not-allowed; }
 .secondary { color: var(--gray); background: #fff; border-color: var(--gray); font-weight: 400; }
 .link { min-height: 44px; padding: 0 .5rem; color: var(--brand); background: none; border: 0; text-decoration: underline; font-weight: 400; }
 .actions { display: flex; gap: .75rem; }
@@ -118,6 +119,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 .column:hover rect, .column.picked rect { filter: brightness(.85); }
 .already { margin: 0 0 1rem; padding: .6rem .75rem; background: #fff6e0; border: 1px solid #e8c878; border-radius: 8px; }
 .row-actions { display: flex; align-items: center; gap: .25rem; flex: none; }
+.view-only { flex: none; color: var(--muted); font-size: .8rem; }
 .report-title { font-size: 1.25rem; margin-bottom: .25rem; }
 .tabs { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; margin-bottom: 1rem; padding: 0; background: none; border: 0; }
 .tabs a, .tabs a[aria-current] { min-height: 48px; padding: .4rem; border: 1px solid var(--gray); border-radius: 1.6rem; background: #fff; color: var(--gray); font-size: .9rem; white-space: normal; box-shadow: none; }
