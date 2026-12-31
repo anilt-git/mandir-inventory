@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Devotee Count{% endblock %}
+{% block main %}
+<h1>Devotee Count</h1>
+{% include "_visitor_tabs.html" %}
+<form method="post" class="card" id="visitor-form" data-saved-url="{{ url_for('app.visitors_saved') }}">{{ csrf() }}
+  <input type="hidden" name="seen" value="{{ form.seen }}">
+  <label>Date <input name="date" type="date" value="{{ form.date }}" max="{{ latest }}" required></label>
+  <fieldset class="choice">
+    <legend>Session</legend>
+    {% for value, label in sessions.items() %}<label><input type="radio" name="session" value="{{ value }}" required {{ 'checked' if form.session == value }}> <span>{{ label }}</span></label>{% endfor %}
+  </fieldset>
+  <p class="already" id="already" aria-live="polite" hidden></p>
+  <label>Number of devotees <input name="count" inputmode="numeric" value="{{ form.count }}" autocomplete="off" required></label>
+  <label>Note (optional) <input name="note" maxlength="200" value="{{ form.note }}" placeholder="Diwali, heavy snow"></label>
+  <button>Save</button>
+</form>
+<h2>Recent counts</h2>
+<ul class="list">
+{% for v in recent %}
+  <li>
+    <div>
+      <strong>{{ '{:,}'.format(v.count) }} devotees</strong>
+      <span class="hint">{{ v.date.strftime('%a') }}, {{ v.date|day }} · {{ sessions[v.session] }} · {{ v.updated_by.name }}{% if v.note %}<br>{{ v.note }}{% endif %}</span>
+    </div>
+    <div class="row-actions">
+      <a href="{{ url_for('app.visitors', date=v.date, session=v.session) }}">Change</a>
+      {% if g.user.is_admin or v.updated_by_id == g.user.id %}<form method="post" action="{{ url_for('app.visitors_remove', entry_id=v.id) }}" data-confirm="Remove the count of {{ v.count }} for {{ v.date|day }}, {{ sessions[v.session] }}?">{{ csrf() }}<button class="link">Remove</button></form>{% endif %}
+    </div>
+  </li>
+{% else %}<li>No counts yet.</li>{% endfor %}
+</ul>
+{% endblock %}

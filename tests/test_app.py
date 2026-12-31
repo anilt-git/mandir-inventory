@@ -9,7 +9,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from inventory import create_app, database_url
-from inventory.models import Activity, Category, CountLine, Item, Receipt, StockCount, User, db
+from inventory.models import Activity, Category, CountLine, Item, Receipt, StockCount, User, VisitorCount, db
 
 PASSWORD = "test-password"
 QUICK_HASH = generate_password_hash(PASSWORD, "pbkdf2:sha256:1")  # weak on purpose, to keep tests fast
@@ -80,7 +80,7 @@ def words(html):
 # ---------- Permissions ----------
 
 ADMIN_PAGES = ["/stock", "/reports", "/items", "/people", "/activity", "/export/stock.csv", "/export/entries.csv",
-               "/export/counts.csv", "/export/report.csv"]
+               "/export/counts.csv", "/export/report.csv", "/export/visitors.csv", "/visitors/trends"]
 
 
 @pytest.mark.parametrize("path", ADMIN_PAGES + ["/receive", "/entries", "/counts/new", "/counts", "/more", "/password"])
@@ -157,8 +157,8 @@ def test_header_shows_nobody_when_signed_out(app):
 
 
 @pytest.mark.parametrize("username, menu", [
-    ("admin", "Current Stock Add New Stock Perform Stock Audit Reports More"), ("vol", "Add Stock"),
-    ("aud", "Perform Stock Audit More"), ("both", "Add Stock Perform Stock Audit More")])
+    ("admin", "Current Stock Add New Stock Perform Stock Audit Devotee Count Reports More"), ("vol", "Add Stock Devotee Count"),
+    ("aud", "Perform Stock Audit More"), ("both", "Add Stock Perform Stock Audit Devotee Count More")])
 def test_menu_and_logout(login, username, menu):
     client = login(username)
     for path in ("/", "/more", "/no-such-page"):
@@ -343,6 +343,117 @@ def test_downloads(login):
     assert "Rice,Basmati,100.000,LB" in admin.get(f"/export/stock.csv?date={ago(28)}").get_data(as_text=True)
     assert admin.get("/export/stock.csv?date=x").status_code == 404
     assert admin.get("/export/users.csv").status_code == 404
+
+
+# ---------- Devotee counts ----------
+
+def visit(client, count, day=None, session="evening", **extra):
+    data = {"date": day or ago(0), "session": session, "count": count, "note": ""} | extra
+    return words(client.post("/visitors", data=data, follow_redirects=True).get_data(as_text=True))
+
+
+def trends(login, query=""):
+    response = login("admin").get(f"/visitors/trends?{query}")
+    assert response.status_code == 200
+    return words(response.get_data(as_text=True))
+
+
+def test_who_can_enter_devotee_counts(login):
+    for username in ("vol", "both", "admin"):
+        assert login(username).get("/visitors").status_code == 200
+    assert login("aud").get("/visitors").status_code == 403
+    assert login("aud").get("/visitors/saved").status_code == 403
+    assert "Trends" not in login("vol").get("/visitors").get_data(as_text=True)
+
+
+def test_add_devotee_counts_for_today_and_the_past(login):
+    vol = login("vol")
+    assert "Saved: 1,250 devotees" in visit(vol, "1,250", note="Diwali")
+    visit(vol, "80", session="afternoon")
+    visit(vol, "0", day=ago(400))
+    assert VisitorCount.query.count() == 3
+
+
+@pytest.mark.parametrize("changes", [{"count": ""}, {"count": "-1"}, {"count": "12.5"}, {"count": "many"},
+                                     {"count": "NaN"}, {"session": "morning"}, {"session": ""}, {"date": ""},
+                                     {"date": "2999-01-01"}, {"note": "n" * 201}])
+def test_bad_devotee_counts_are_refused(login, changes):
+    page = login("vol").post("/visitors", data={"date": ago(0), "session": "evening", "count": "5", "note": ""} | changes)
+    assert "flash error" in page.get_data(as_text=True)
+    assert VisitorCount.query.count() == 0
+
+
+def test_existing_devotee_count_is_shown_before_it_is_replaced(login):
+    visit(login("vol"), "120", note="Diwali")
+    other = login("vol2")
+    saved = other.get(f"/visitors/saved?date={ago(0)}&session=evening").json
+    assert saved == {"count": 120, "note": "Diwali", "by": "Vol"}
+    assert other.get(f"/visitors/saved?date={ago(0)}&session=afternoon").json is None
+    assert other.get("/visitors/saved?date=x").json is None
+    page = visit(other, "90")
+    assert "already has 120. Press Save again to change it to 90." in page
+    assert VisitorCount.query.one().count == 120
+    visit(other, "90", seen="120", note="Diwali")
+    db.session.expire_all()
+    entry = VisitorCount.query.one()
+    assert (entry.count, entry.note, entry.updated_by.name) == (90, "Diwali", "Vol2")
+    assert "120 → 90" in Activity.query.order_by(Activity.id.desc()).first().what
+
+
+def test_removing_a_devotee_count(login):
+    visit(login("vol"), "120")
+    path = f"/visitors/{VisitorCount.query.one().id}/remove"
+    assert login("vol2").post(path).status_code == 403
+    assert login("aud").post(path).status_code == 403
+    login("vol").post(path)
+    assert VisitorCount.query.count() == 0
+
+
+def fill_visits(login):
+    vol = login("vol")
+    for day, afternoon, evening in [("2024-03-02", 10, 20), ("2025-01-04", 100, 200), ("2025-01-11", 200, None),
+                                    ("2025-01-12", 999, 999), ("2025-04-05", 50, 70)]:  # Jan 12 is a Sunday
+        visit(vol, str(afternoon), day=day, session="afternoon")
+        if evening is not None:
+            visit(vol, str(evening), day=day)
+
+
+def test_saturday_trend_for_custom_dates(login):
+    fill_visits(login)
+    page = trends(login, "weekday=5&view=custom&start=2025-01-01&end=2025-12-31")
+    assert "Saturdays, Jan 1, 2025 to Dec 31, 2025" in page
+    assert "Total devotees 620 Average per day 207 Days counted 3" in page
+    assert "Date Afternoon Evening Total Jan 4 100 200 300 Jan 11 200 – 200 Apr 5 50 70 120" in page
+    assert "Jan 12" not in page
+    assert "Jan 12 999 999 1,998" in trends(login, "start=2025-01-01&end=2025-12-31")
+
+
+def test_quarterly_and_yearly_trends(login):
+    fill_visits(login)
+    page = trends(login, "weekday=5&view=quarter&year=2025")
+    assert "Jan–Mar 150 200 500 2 Apr–Jun 50 70 120 1 Jul–Sep – – 0 0 Oct–Dec – – 0 0" in page
+    assert "2024 10 20 30 1 2025 117 135 620 3" in trends(login, "weekday=5&view=year")
+
+
+def test_long_ranges_are_averaged_by_month(login):
+    user = User.query.filter_by(username="vol").one()
+    db.session.add_all([VisitorCount(date=date(2025, 1, 1) + timedelta(days=n), session="evening", count=10,
+                                     updated_by=user) for n in range(90)])
+    db.session.commit()
+    page = trends(login, "start=2025-01-01&end=2025-12-31")
+    assert "Jan 2025 – 10 310 31" in page and "Long ranges are averaged by month" in page
+
+
+@pytest.mark.parametrize("query", ["", "weekday=9", "weekday=x&view=nope", "view=quarter&year=1", "view=year",
+                                   "start=x&end=y", "start=2026-02-01&end=2026-01-01", "start=2026-01-01"])
+def test_trends_with_no_data_or_odd_addresses(login, query):
+    assert "No devotee counts" in trends(login, query)
+
+
+def test_devotee_download(login):
+    visit(login("vol"), "120", day="2025-01-04", note="=1+1")
+    page = login("admin").get("/export/visitors.csv").get_data(as_text=True)
+    assert "2025-01-04,Saturday,Evening,120,'=1+1,Vol" in page
 
 
 # ---------- Items ----------

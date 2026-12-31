@@ -109,6 +109,20 @@ class CountLine(db.Model):
     item = db.relationship("Item", lazy="joined")
 
 
+class VisitorCount(db.Model):
+    """How many devotees came in one session. There is one number per date and session."""
+    __tablename__ = "visitor_counts"
+    __table_args__ = (db.UniqueConstraint("date", "session"),)
+    id = db.Column(db.Integer, primary_key=True)
+    date = db.Column(db.Date, nullable=False)
+    session = db.Column(db.String(10), nullable=False)  # "afternoon" or "evening"
+    count = db.Column(db.Integer, nullable=False)
+    note = db.Column(db.String(200), nullable=False, default="")
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    updated_by_id = db.Column(db.ForeignKey("users.id"), nullable=False)
+    updated_by = db.relationship("User", lazy="joined")
+
+
 class Activity(db.Model):
     """Who changed what. Rows are only ever added."""
     __tablename__ = "activity"

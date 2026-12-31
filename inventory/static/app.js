@@ -122,3 +122,54 @@ if (toggle) {
   });
   groups.forEach((group) => group.addEventListener("toggle", label));
 }
+
+// Devotee count: show what is already saved for the chosen date and session.
+const visitor = $("#visitor-form");
+if (visitor) {
+  const { date, session, seen, note } = visitor.elements;
+  let filled = null; // a note we copied from a saved count, so it doesn't follow to another date
+  const check = async () => {
+    const chosen = `${date.value} ${session.value}`;
+    let saved = null;
+    if (date.value && session.value) {
+      const query = new URLSearchParams({ date: date.value, session: session.value });
+      try {
+        const response = await fetch(`${visitor.dataset.savedUrl}?${query}`);
+        if (response.ok && !response.redirected) saved = await response.json();
+      } catch { return; /* offline: the server checks again when saving */ }
+    }
+    if (chosen !== `${date.value} ${session.value}`) return; // they changed it while we were waiting
+    seen.value = saved ? saved.count : "";
+    $("#already").hidden = !saved;
+    if (note.value === filled) note.value = "";
+    filled = null;
+    if (saved) {
+      $("#already").textContent = `Already saved: ${saved.count.toLocaleString("en-US")} devotees, entered by ${saved.by}. Saving will replace it.`;
+      if (!note.value) note.value = filled = saved.note;
+    }
+  };
+  date.addEventListener("change", check);
+  session.forEach((radio) => radio.addEventListener("change", check));
+  check();
+}
+
+// Devotee trends: show the right date boxes, start at the newest bars, and read out the one touched.
+const trend = $("#trend-form");
+if (trend) {
+  const update = () => document.querySelectorAll("[data-view]").forEach((el) => (el.hidden = el.dataset.view !== trend.elements.view.value));
+  trend.addEventListener("change", update);
+  update();
+}
+const columns = $("#columns");
+if (columns) {
+  columns.scrollLeft = columns.scrollWidth;
+  const pick = (event) => {
+    const column = event.target.closest(".column");
+    if (!column) return;
+    columns.querySelector(".picked")?.classList.remove("picked");
+    column.classList.add("picked");
+    $("#columns-readout").textContent = column.dataset.text;
+  };
+  columns.addEventListener("pointerover", pick);
+  columns.addEventListener("click", pick);
+}

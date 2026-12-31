@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import calc
-from .models import Activity, Category, CountLine, Item, Receipt, StockCount, User, db, utcnow
+from .models import Activity, Category, CountLine, Item, Receipt, StockCount, User, VisitorCount, db, utcnow
 
 bp = Blueprint("app", __name__)
 
@@ -694,6 +694,11 @@ def export(name):
         return csv_response(name, ["Date", "Category", "Type", "Counted", "Unit", "Note", "Counted by"],
                             [(r.count.date, r.item.category.name, r.item.name, r.quantity, r.item.unit, r.count.note,
                               r.count.created_by.name) for r in rows])
+    if name == "visitors":
+        rows = db.session.scalars(select(VisitorCount).order_by(VisitorCount.date, VisitorCount.session)).unique()
+        return csv_response("devotee-counts", ["Date", "Day", "Session", "Devotees", "Note", "Entered by"],
+                            [(r.date, f"{r.date:%A}", r.session.capitalize(), r.count, r.note, r.updated_by.name)
+                             for r in rows])
     if name == "report":
         _, start, end, _ = report_range()
         return csv_response(name, ["From", "To", "Category", "Type", "Unit", "Stock at start", "Donated", "Purchased",

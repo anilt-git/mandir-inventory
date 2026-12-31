@@ -1,12 +1,12 @@
 # Mandir Inventory
 
-A small web app for tracking a mandir's stock: donations, purchases, stock counts and consumption. It runs in any phone or computer browser, with nothing to install.
+A small web app for tracking a mandir's stock: donations, purchases, stock counts and consumption. It also records how many devotees visit. It runs in any phone or computer browser, with nothing to install.
 
 | Role | What they do |
 |---|---|
-| **Volunteer** | Adds donations and purchases |
+| **Volunteer** | Adds donations, purchases and devotee counts |
 | **Stock auditor** | Enters what is on the shelf, weekly or every two weeks |
-| **Admin** | Sees stock and trends, and manages items and logins. Can also do everything above |
+| **Admin** | Sees stock, consumption and devotee trends, and manages items and logins. Can also do everything above |
 
 One person can hold more than one role.
 
@@ -70,6 +70,7 @@ DATABASE_URL='<Neon connection string>' .venv/bin/flask --app inventory reset-pa
 | `inventory/calc.py` | Stock and consumption maths |
 | `inventory/models.py` | Database tables |
 | `inventory/views.py` | Every page and its permission checks |
+| `inventory/visitors.py` | Devotee counts and their trends |
 | `inventory/templates/`, `inventory/static/` | Page layouts, styling and a little JavaScript |
 | `tests/` | Automated tests, also run by GitHub on every change |
 | `render.yaml` | Hosting settings |

@@ -1,0 +1,6 @@
+{% if g.user.is_admin %}
+<nav class="tabs" aria-label="Devotee count">
+  <a href="{{ url_for('app.visitors') }}" {% if request.endpoint == 'app.visitors' %}aria-current="page"{% endif %}>Enter count</a>
+  <a href="{{ url_for('app.visitor_trends') }}" {% if request.endpoint == 'app.visitor_trends' %}aria-current="page"{% endif %}>Trends</a>
+</nav>
+{% endif %}

@@ -57,6 +57,7 @@ def create_app(config=None):
     db.init_app(app)
     csrf.init_app(app)
 
+    from . import visitors  # noqa: F401  (adds its pages to bp)
     from .views import bp
     app.register_blueprint(bp)
 
