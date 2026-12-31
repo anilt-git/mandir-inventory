@@ -22,6 +22,7 @@ MIN_PASSWORD = 8
 MAX_FAILED_LOGINS = 8
 LOCK_MINUTES = 10
 PAGE_SIZE = 50
+GRAPH_ITEMS = 10  # most items shown in one graph; the table always has them all
 UNITS = ["LB", "KG", "OZ", "G", "Gallon", "Liter", "Piece", "Packet", "Box", "Can", "Bottle", "Dozen"]
 DUMMY_HASH = generate_password_hash("not a real password")
 
@@ -385,13 +386,13 @@ def count_new():
                                created_by=g.user)
             count.lines = [CountLine(item=item, quantity=qty) for item, qty in lines.items()]
             db.session.add(count)
-            log(f"Counted {len(lines)} items, dated {count.date}")
+            log(f"Audited {len(lines)} items, dated {count.date}")
             try:
                 db.session.commit()
             except IntegrityError:
                 db.session.rollback()
                 count = db.session.scalar(select(StockCount).where(StockCount.token == token))
-            flash(f"Count saved for {len(lines)} of {len(items)} items.")
+            flash(f"Audit saved for {len(lines)} of {len(items)} items.")
             return redirect(url_for("app.count_view", count_id=count.id, saved=1))
         except Invalid as e:
             flash(str(e), "error")
@@ -457,10 +458,10 @@ def count_edit(count_id):
                 elif line:
                     count.lines.remove(line)
             if changes:
-                log(f"Changed count dated {count.date}: " + "; ".join(changes))
+                log(f"Changed audit dated {count.date}: " + "; ".join(changes))
             count.date, count.note = day, note
             db.session.commit()
-            flash("Count updated.")
+            flash("Audit updated.")
             return redirect(url_for("app.count_view", count_id=count.id))
         except Invalid as e:
             db.session.rollback()
@@ -473,9 +474,9 @@ def count_edit(count_id):
 def count_remove(count_id):
     count = get_count(count_id)
     count.removed = True
-    log(f"Removed count dated {count.date} ({len(count.lines)} items)")
+    log(f"Removed audit dated {count.date} ({len(count.lines)} items)")
     db.session.commit()
-    flash("Count removed.")
+    flash("Audit removed.")
     return redirect(url_for("app.counts"))
 
 
@@ -523,51 +524,130 @@ def report_range():
 
 
 def report_rows(start, end):
-    """Totals per item for the range. Includes archived items if something happened to them."""
+    """What happened to each item in the range. Archived items show if they were in stock or moved."""
     history = histories()
-    totals = defaultdict(lambda: {"donation": calc.ZERO, "purchase": calc.ZERO, "cost": calc.ZERO})
-    for item_id, kind, quantity, cost in db.session.execute(
-            select(Receipt.item_id, Receipt.kind, func.sum(Receipt.quantity), func.sum(Receipt.cost))
+    spent = dict(db.session.execute(select(Receipt.item_id, func.sum(Receipt.cost)).where(
+        ~Receipt.removed, Receipt.date.between(start, end)).group_by(Receipt.item_id)).all())
+    received = defaultdict(dict)
+    for item_id, kind, quantity in db.session.execute(
+            select(Receipt.item_id, Receipt.kind, func.sum(Receipt.quantity))
             .where(~Receipt.removed, Receipt.date.between(start, end)).group_by(Receipt.item_id, Receipt.kind)):
-        totals[item_id][kind] = quantity
-        totals[item_id]["cost"] += cost or calc.ZERO
+        received[item_id][kind] = quantity
     rows = []
     for item in db.session.scalars(select(Item)).unique():
-        used = calc.consumed_between(history[item.id].periods, start, end)
-        if item.active or used or item.id in totals:
-            rows.append({"item": item, "used": used, "history": history[item.id], **totals[item.id]})
+        h = history[item.id]
+        row = {"item": item, "history": h,
+               "opening": h.stock_on(start - timedelta(days=1)), "closing": h.stock_on(end),
+               "donated": received[item.id].get("donation", calc.ZERO),
+               "purchased": received[item.id].get("purchase", calc.ZERO),
+               "found": calc.total_between(h.found, start, end),
+               "used": calc.consumed_between(h.periods, start, end) if h.last_count else None,
+               "weekly": h.weekly_use(start, end), "spent": spent.get(item.id) or calc.ZERO}
+        if item.active or any(row[key] for key in ("opening", "closing", "donated", "purchased", "used")):
+            rows.append(row)
     return sorted(rows, key=lambda r: r["item"].label.lower())
+
+
+def set_percents(bars):
+    """Size bars against the longest one in the same graph."""
+    top = max((bar["value"] or 0 for bar in bars), default=0)
+    for bar in bars:
+        bar["percent"] = round(float(bar["value"] / top * 100), 2) if top and bar["value"] else 0
+
+
+def item_graphs(rows, *keys):
+    """One bar graph per unit, because pounds and liters can't share a scale. Biggest items first."""
+    units = defaultdict(list)
+    for row in rows:
+        if any(row[key] for key in keys):
+            units[row["item"].unit].append(
+                {"label": row["item"].label, "bars": [{"key": key, "value": row[key] or calc.ZERO} for key in keys]})
+    graphs = []
+    for unit, items in sorted(units.items()):
+        items.sort(key=lambda i: -sum(bar["value"] for bar in i["bars"]))
+        shown = items[:GRAPH_ITEMS]
+        set_percents([bar for i in shown for bar in i["bars"]])
+        graphs.append({"unit": unit, "rows": shown, "hidden": len(items) - len(shown)})
+    return graphs
+
+
+def bucket_label(start, by):
+    return f"{start:%b %Y}" if by == "month" else f"{start:%b} {start.day}"
+
+
+def item_story(row, start, end, by):
+    """Week by week or month by month movements for one item, and its stock level over time."""
+    h, item = row["history"], row["item"]
+    entries = db.session.execute(select(Receipt.date, Receipt.kind, Receipt.quantity).where(
+        ~Receipt.removed, Receipt.item_id == item.id, Receipt.date.between(start, end))).all()
+    steps = []
+    for a, b in calc.buckets(start, end, by):
+        audited = h.last_count and a <= h.last_count and b >= h.periods[0].first_day
+        steps.append({"label": bucket_label(a, by), "start": a, "end": b, "closing": h.stock_on(b),
+                      "found": calc.total_between(h.found, a, b),
+                      "bars": [{"key": "donated", "value": sum((q for d, k, q in entries if k == "donation" and a <= d <= b), calc.ZERO)},
+                               {"key": "purchased", "value": sum((q for d, k, q in entries if k == "purchase" and a <= d <= b), calc.ZERO)},
+                               {"key": "used", "value": calc.consumed_between(h.periods, a, b) if audited else None}]})
+    set_percents([bar for step in steps for bar in step["bars"]])
+
+    last = min(end, today())
+    total_days = (last - start).days
+    gap = max(total_days // 180, 1)  # enough points for a smooth line without a huge page
+    days = [start + timedelta(days=n) for n in range(0, total_days, gap)] + [last] if total_days > 0 else []
+    levels = [(day, h.stock_on(day)) for day in days]
+    top = nice_top(max((level for _, level in levels if level is not None), default=0))
+    points = [{"x": round((day - start).days / total_days * 100, 2), "y": round(100 - float(level) / top * 100, 2),
+               "text": f"{day:%b} {day.day}, {day.year}: {fmt(round(level, 1))} {item.unit}"}
+              for day, level in levels if level is not None]
+    return {"steps": steps, "points": points, "top": top, "from": start, "to": last}
+
+
+def nice_top(value):
+    """Round a graph's highest value up to a clean number."""
+    value, size = float(value), 1
+    while size * 10 < value:
+        size *= 10
+    return next(size * step for step in (1, 2, 4, 6, 8, 10) if size * step >= value)
 
 
 @bp.get("/reports")
 @needs("admin")
 def reports():
+    view = request.args.get("view", "item" if request.args.get("item") else "stock")
+    if view not in ("stock", "usage", "received", "item"):
+        view = "stock"
+    if view == "stock":
+        try:
+            day = past_date(request.args.get("date") or today().isoformat())
+        except Invalid as e:
+            flash(str(e), "error")
+            day = today()
+        rows = [r for r in report_rows(day, day) if r["item"].active or r["closing"]]
+        for row in rows:
+            row["audited"] = max((p.last_day for p in row["history"].periods if p.last_day <= day), default=None)
+        return render_template("report_stock.html", view=view, day=day, latest=today(), rows=rows, keep={},
+                               graphs=item_graphs(rows, "closing"))
+
     preset, start, end, by = report_range()
     rows = report_rows(start, end)
+    page = {"view": view, "preset": preset, "start": start, "end": end, "by": by, "rows": rows,
+            "keep": {"range": preset, "start": start, "end": end, "by": by}}
+    if view == "usage":
+        return render_template("report_usage.html", graphs=item_graphs(rows, "used"), **page)
+    if view == "received":
+        entries = db.session.execute(select(Receipt.date, Receipt.kind, Receipt.cost).where(
+            ~Receipt.removed, Receipt.date.between(start, end))).all()
+        spending = [{"label": bucket_label(a, by), "bars": [{
+            "key": "purchased", "value": sum((e.cost for e in entries if e.cost and a <= e.date <= b), calc.ZERO)}]}
+            for a, b in calc.buckets(start, end, by)]
+        set_percents([row["bars"][0] for row in spending])
+        return render_template("report_received.html", graphs=item_graphs(rows, "donated", "purchased"),
+                               spending=spending, spent=sum((r["spent"] for r in rows), calc.ZERO),
+                               donations=sum(e.kind == "donation" for e in entries),
+                               purchases=sum(e.kind == "purchase" for e in entries), **page)
     selected = next((r for r in rows if r["item"].id == request.args.get("item", type=int)), None)
-    trend, average, weeks_left = [], None, None
-    if selected:
-        h = selected["history"]
-        for a, b in calc.buckets(start, end, by):
-            counted = h.last_count is not None and a <= h.last_count and b >= h.periods[0].first_day
-            trend.append({"start": a, "end": b,
-                          "value": calc.consumed_between(h.periods, a, b) if counted else None})
-        if h.last_count:
-            days = (min(end, h.last_count) - max(start, h.periods[0].first_day)).days + 1
-            if days > 0:
-                average = selected["used"] * 7 / days
-                weeks_left = h.stock / average if average else None
-    else:
-        spend = db.session.execute(select(Receipt.date, Receipt.cost).where(
-            ~Receipt.removed, Receipt.cost.is_not(None), Receipt.date.between(start, end))).all()
-        trend = [{"start": a, "end": b, "value": sum((c for d, c in spend if a <= d <= b), calc.ZERO)}
-                 for a, b in calc.buckets(start, end, by)]
-    top = max((t["value"] for t in trend if t["value"]), default=calc.ZERO)
-    for t in trend:
-        t["percent"] = round(float(t["value"] / top * 100), 2) if top and t["value"] else 0
-    return render_template("reports.html", preset=preset, start=start, end=end, by=by, rows=rows, selected=selected,
-                           trend=trend, average=average, weeks_left=weeks_left,
-                           spent=sum((r["cost"] for r in rows), calc.ZERO))
+    return render_template("report_item.html", selected=selected,
+                           story=item_story(selected, start, end, by) if selected else None, **page)
 
 
 # ---------- Admin: downloads ----------
@@ -588,6 +668,15 @@ def csv_response(name, header, rows):
 @bp.get("/export/<name>.csv")
 @needs("admin")
 def export(name):
+    if name == "stock" and request.args.get("date"):
+        try:
+            day = past_date(request.args["date"])
+        except Invalid:
+            abort(404)
+        return csv_response(f"stock-on-{day}", ["Date", "Category", "Type", "Stock", "Unit"],
+                            [(day, r["item"].category.name, r["item"].name,
+                              None if r["closing"] is None else round(r["closing"], 3), r["item"].unit)
+                             for r in report_rows(day, day)])
     if name == "stock":
         history = histories()
         return csv_response(name, ["Category", "Type", "Stock now", "Unit", "Low level", "Last counted"],
@@ -607,9 +696,11 @@ def export(name):
                               r.count.created_by.name) for r in rows])
     if name == "report":
         _, start, end, _ = report_range()
-        return csv_response(name, ["From", "To", "Category", "Type", "Unit", "Used", "Donated", "Purchased", "Spent"],
+        return csv_response(name, ["From", "To", "Category", "Type", "Unit", "Stock at start", "Donated", "Purchased",
+                                   "Found in audit", "Used", "Stock at end", "Spent"],
                             [(start, end, r["item"].category.name, r["item"].name, r["item"].unit,
-                              round(r["used"], 3), r["donation"], r["purchase"], r["cost"])
+                              *(None if r[key] is None else round(r[key], 3) for key in
+                                ("opening", "donated", "purchased", "found", "used", "closing")), r["spent"])
                              for r in report_rows(start, end)])
     abort(404)
 

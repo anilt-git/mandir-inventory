@@ -20,7 +20,7 @@
   <nav aria-label="Main">
     {% if g.user.is_admin %}{{ tab('stock', 'Current Stock') }}{% endif %}
     {% if g.user.can('receive') %}{{ tab('receive', 'Add New Stock') }}{% endif %}
-    {% if g.user.can('count') %}{{ tab('count_new', 'Stock Count') }}{% endif %}
+    {% if g.user.can('count') %}{{ tab('count_new', 'Perform Stock Audit') }}{% endif %}
     {% if g.user.is_admin %}{{ tab('reports', 'Reports') }}{% endif %}
     {{ tab('more', 'More', ['app.entries', 'app.counts', 'app.items', 'app.people', 'app.activity']) }}
   </nav>

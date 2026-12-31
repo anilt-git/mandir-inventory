@@ -103,6 +103,14 @@ def test_volunteer_and_auditor_pages(login):
     assert [both.get(p).status_code for p in ("/receive", "/counts/new")] == [200, 200]
 
 
+def test_admin_menu_names_and_accordion(login):
+    more = login("admin").get("/more").get_data(as_text=True)
+    assert "Manage Items and Categories" in more and "Manage Users and Logins" in more
+    receive(login("vol"), quantity="5")
+    page = login("admin").get("/stock").get_data(as_text=True)
+    assert page.count("<details") == 1 and "2 items · ⚠ 1 low" in words(page)
+
+
 def test_admin_actions_are_blocked_for_others(login):
     vol = login("both")
     assert vol.post("/items", data={"category": "X", "names": "Y", "unit": "LB"}).status_code == 403
@@ -139,8 +147,8 @@ def test_header_shows_nobody_when_signed_out(app):
 
 
 @pytest.mark.parametrize("username, menu", [
-    ("admin", "Current Stock Add New Stock Stock Count Reports More"), ("vol", "Add New Stock More"),
-    ("aud", "Stock Count More"), ("both", "Add New Stock Stock Count More")])
+    ("admin", "Current Stock Add New Stock Perform Stock Audit Reports More"), ("vol", "Add New Stock More"),
+    ("aud", "Perform Stock Audit More"), ("both", "Add New Stock Perform Stock Audit More")])
 def test_menu_and_logout(login, username, menu):
     client = login(username)
     for path in ("/", "/more", "/no-such-page"):
@@ -251,27 +259,67 @@ def test_stock_and_low_alert(login):
     assert "Basmati 35 LB" in words(login("admin").get("/stock").get_data(as_text=True))
 
 
-def test_report_totals_and_custom_range(login):
+def report(login, query):
+    response = login("admin").get(f"/reports?{query}")
+    assert response.status_code == 200
+    return words(response.get_data(as_text=True))
+
+
+def test_stock_on_a_date(login):
     fill(login)
-    admin = login("admin")
-    page = words(admin.get("/reports").get_data(as_text=True))
-    assert "Basmati Rice, LB 140 100 50 $80.00" in page
-    page = words(admin.get(f"/reports?range=custom&start={ago(20)}&end={ago(14)}").get_data(as_text=True))
-    assert "Basmati Rice, LB 70 0 50 $80.00" in page  # half of the 14 days between counts
+    assert "Basmati Rice 100 LB" in report(login, f"view=stock&date={ago(28)}")
+    assert "Basmati Rice 10 LB" in report(login, f"view=stock&date={ago(14)}")
+    assert "Basmati Rice 10 LB" in report(login, "view=stock")
+    assert "Basmati Rice No records Never" in report(login, f"view=stock&date={ago(29)}")
+    assert "Basmati Rice 90 LB" in report(login, f"view=stock&date={ago(27)}")  # 10 a day between audits
+    assert "be in the future" in report(login, "view=stock&date=2999-01-01")
+
+
+def test_consumption_report(login):
+    fill(login)
+    assert "Basmati Rice 140 LB 70 LB" in report(login, "view=usage")
+    assert "Basmati Rice 70 LB 70 LB" in report(login, f"view=usage&range=custom&start={ago(20)}&end={ago(14)}")
+    assert "Sona Masoori Rice Not audited yet" in report(login, "view=usage")
+
+
+def test_donations_and_purchases_report(login):
+    fill(login)
+    page = report(login, "view=received")
+    assert "Donations 1 Purchases 1 Spent $80.00" in page
+    assert "Basmati Rice 100 LB 50 LB $80.00" in page
+    assert "Basmati Rice 0 LB 50 LB $80.00" in report(login, f"view=received&range=custom&start={ago(20)}&end={ago(14)}")
 
 
 @pytest.mark.parametrize("by", ["week", "month"])
-def test_item_trend(login, by):
+def test_one_item_report(login, by):
     fill(login)
-    page = words(login("admin").get(f"/reports?item={item_id()}&by={by}&range=month").get_data(as_text=True))
-    assert "Used 140 LB" in page and "Last counted" in page
+    page = report(login, f"item={item_id()}&by={by}&range=month")
+    assert ("Stock at start No records Donated 100 LB Purchased 50 LB $80.00 Used 140 LB 70 LB a week "
+            "Stock at end 10 LB") in page
+    assert "Last audited" in page
+    assert "Choose an item to see" in report(login, "view=item")
+
+
+def test_graphs_keep_units_apart(login):
+    login("admin").post("/items", data={"category": "Oil", "names": "Ghee", "unit": "Liter"})
+    receive(login("vol"), quantity="500")
+    receive(login("vol"), item=item_id("Ghee"), quantity="3")
+    page = report(login, "view=received")
+    assert "Donated and purchased (LB)" in page and "Donated and purchased (Liter)" in page
 
 
 @pytest.mark.parametrize("query", ["range=custom", "range=custom&start=x&end=y", "range=nope&by=nope&item=abc",
-                                   "range=custom&start=2026-02-01&end=2026-01-01", "item=9999",
-                                   "range=custom&start=0001-01-01&end=9999-12-31"])
-def test_odd_report_addresses(login, query):
-    assert login("admin").get(f"/reports?{query}").status_code == 200
+                                   "range=custom&start=2026-02-01&end=2026-01-01", "item=9999", "view=nope",
+                                   "date=x", "range=custom&start=0001-01-01&end=9999-12-31"])
+@pytest.mark.parametrize("view", ["", "view=usage&", "view=received&", "view=item&"])
+def test_odd_report_addresses(login, view, query):
+    assert login("admin").get(f"/reports?{view}{query}").status_code == 200
+
+
+def test_longest_range_with_an_item(login):
+    fill(login)
+    page = report(login, f"view=item&item={item_id()}&range=custom&start=2017-01-01&end={ago(0)}&by=month")
+    assert "Used 140 LB" in page
 
 
 def test_downloads(login):
@@ -281,7 +329,9 @@ def test_downloads(login):
     assert "'=cmd()" in entries and ",=cmd()" not in entries
     assert "Rice,Basmati" in admin.get("/export/stock.csv").get_data(as_text=True)
     assert "Aud" in admin.get("/export/counts.csv").get_data(as_text=True)
-    assert "140" in admin.get("/export/report.csv").get_data(as_text=True)
+    assert "Rice,Basmati,LB,,100.000,50.000,0.000,140.000,10.000,80.00" in admin.get("/export/report.csv").get_data(as_text=True)
+    assert "Rice,Basmati,100.000,LB" in admin.get(f"/export/stock.csv?date={ago(28)}").get_data(as_text=True)
+    assert admin.get("/export/stock.csv?date=x").status_code == 404
     assert admin.get("/export/users.csv").status_code == 404
 
 

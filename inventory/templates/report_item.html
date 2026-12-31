@@ -1,0 +1,47 @@
+{% extends "_reports.html" %}
+{% block filters %}
+  <label>Item <select name="item" required><option value="">Choose an item</option>{% for r in rows %}<option value="{{ r.item.id }}" {{ 'selected' if selected and selected.item.id == r.item.id }}>{{ r.item.label }}</option>{% endfor %}</select></label>
+  {{ range_filter(true) }}
+{% endblock %}
+{% block report %}
+{% if not selected %}<p>Choose an item to see its stock level, use, donations and purchases over time.</p>{% else %}
+{% set unit = selected.item.unit %}
+<h2 class="report-title">{{ selected.item.label }}</h2>
+<p>From <strong>{{ start|day }}</strong> to <strong>{{ end|day }}</strong>.</p>
+<dl class="tiles">
+  <div><dt>Stock at start</dt><dd>{{ amount(selected.opening, unit, 'No records') }}</dd></div>
+  <div><dt>Donated</dt><dd>{{ amount(selected.donated, unit) }}</dd></div>
+  <div><dt>Purchased</dt><dd>{{ amount(selected.purchased, unit) }}</dd><dd class="hint">{{ selected.spent|money }}</dd></div>
+  {% if selected.found %}<div><dt>Found in audits</dt><dd>{{ amount(selected.found, unit) }}</dd></div>{% endif %}
+  <div><dt>Used</dt><dd>{{ amount(selected.used, unit) }}</dd>{% if selected.weekly %}<dd class="hint">{{ amount(selected.weekly, unit) }} a week</dd>{% endif %}</div>
+  <div><dt>Stock at end</dt><dd>{{ amount(selected.closing, unit, 'No records') }}</dd></div>
+</dl>
+{% if story.points|length > 1 %}
+<section class="card"><h2>Stock level ({{ unit }})</h2>
+  <div class="line" id="line">
+    <div class="line-scale" aria-hidden="true"><span>{{ story.top|qty }}</span><span>{{ (story.top / 2)|qty }}</span><span>0</span></div>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Stock level from {{ story.from|day }} to {{ story.to|day }}. The table below has the figures.">
+      <path class="grid" d="M0 0H100M0 50H100M0 100H100"/>
+      <polyline points="{% for p in story.points %}{{ p.x }},{{ p.y }} {% endfor %}"/>
+      <path class="cursor" d=""/>
+      {% for p in story.points %}<desc data-x="{{ p.x }}">{{ p.text }}</desc>{% endfor %}
+    </svg>
+    <div class="line-dates" aria-hidden="true"><span>{{ story.from|day }}</span><span>{{ story.to|day }}</span></div>
+  </div>
+  <p class="readout" id="readout">{{ story.points[-1].text }}</p>
+</section>
+{% endif %}
+<section class="card"><h2>In and out per {{ by }} ({{ unit }})</h2>
+  {{ legend(['donated', 'purchased', 'used']) }}
+  {{ bars(story.steps) }}
+</section>
+<section class="card"><h2>Table per {{ by }} ({{ unit }})</h2>
+  <table class="stack">
+    <thead><tr><th>Dates</th><th class="num">Donated</th><th class="num">Purchased</th>{% if selected.found %}<th class="num">Found</th>{% endif %}<th class="num">Used</th><th class="num">Stock at end</th></tr></thead>
+    <tbody>{% for s in story.steps %}<tr><td>{{ s.start|day }}{% if s.end != s.start %} to {{ s.end|day }}{% endif %}</td>
+      <td class="num" data-label="Donated">{{ amount(s.bars[0].value) }}</td><td class="num" data-label="Purchased">{{ amount(s.bars[1].value) }}</td>{% if selected.found %}<td class="num" data-label="Found">{{ amount(s.found) }}</td>{% endif %}<td class="num" data-label="Used">{{ amount(s.bars[2].value) }}</td><td class="num" data-label="Stock at end"><strong>{{ amount(s.closing, '', 'No records') }}</strong></td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="hint">Use is worked out from stock audits and spread over the days between them.{% if selected.found %} "Found" is stock an audit counted beyond what had been recorded, including the first audit.{% endif %} Last audited: {{ selected.history.last_count|day }}.</p>
+</section>
+{% endif %}
+{% endblock %}

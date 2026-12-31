@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Items{% endblock %}
 {% block main %}
-<h1>Items and categories</h1>
+<h1>Manage Items and Categories</h1>
 <form method="post" class="card">{{ csrf() }}
   <h2>Add items</h2>
   <label>Category <input name="category" list="categories" maxlength="60" value="{{ form.category }}" placeholder="Rice" autocomplete="off" required><small>Pick an existing category or type a new one.</small></label>

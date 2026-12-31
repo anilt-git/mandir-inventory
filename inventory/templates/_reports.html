@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{# The frame shared by the four report pages, and the graphs they use. #}
+{% set names = {'donated': 'Donated', 'purchased': 'Purchased', 'used': 'Used', 'closing': 'In stock'} %}
+
+{% macro amount(value, unit='', missing='Not audited yet') %}{% if value is none %}{{ missing }}{% else %}{{ value|round(1)|qty }}{{ ' ' ~ unit if unit }}{% endif %}{% endmacro %}
+
+{% macro legend(keys) %}<p class="legend">{% for key in keys %}<span><i class="key {{ key }}"></i>{{ names[key] }}</span>{% endfor %}</p>{% endmacro %}
+
+{% macro bars(rows, money=false) %}
+<ul class="graph">{% for row in rows %}
+  <li><span class="graph-label">{{ row.label }}</span>
+    {% for bar in row.bars %}{% set shown = bar.value|money if money else amount(bar.value) %}
+    <span class="graph-bar" title="{{ row.label }}, {{ 'Spent' if money else names[bar.key] }}: {{ shown }}">
+      <span class="sr">{{ 'Spent' if money else names[bar.key] }}</span>
+      <svg class="{{ bar.key }}" width="100%" height="14" aria-hidden="true">{% if bar.percent %}<rect width="{{ bar.percent }}%" height="14" rx="4"/><rect width="{{ [bar.percent / 2, 2]|min }}%" height="14"/>{% endif %}</svg>
+      <span class="num">{{ shown }}</span>
+    </span>{% endfor %}
+  </li>{% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro item_bars(graphs, title, keys) %}
+{% for graph in graphs %}
+<section class="card"><h2>{{ title }} ({{ graph.unit }})</h2>
+  {% if keys|length > 1 %}{{ legend(keys) }}{% endif %}
+  {{ bars(graph.rows) }}
+  {% if graph.hidden %}<p class="hint">Showing the {{ graph.rows|length }} largest. The table below has every item.</p>{% endif %}
+</section>
+{% endfor %}
+{% endmacro %}
+
+{% macro range_filter(with_by) %}
+  <label>Dates <select name="range">{% for value, label in [('week', 'Last 7 days'), ('month', 'Last 30 days'), ('3months', 'Last 3 months'), ('year', 'Last 12 months'), ('custom', 'Custom dates')] %}<option value="{{ value }}" {{ 'selected' if preset == value }}>{{ label }}</option>{% endfor %}</select></label>
+  <label class="custom">From <input type="date" name="start" value="{{ start }}"></label>
+  <label class="custom">To <input type="date" name="end" value="{{ end }}"></label>
+  {% if with_by %}<label>Group by <select name="by"><option value="week" {{ 'selected' if by == 'week' }}>Week</option><option value="month" {{ 'selected' if by == 'month' }}>Month</option></select></label>
+  {% else %}<input type="hidden" name="by" value="{{ by }}">{% endif %}
+{% endmacro %}
+
+{% macro item_cell(r) %}<td><a href="{{ url_for('app.reports', view='item', item=r.item.id, **keep) }}">{{ r.item.name }}</a> <span class="hint">{{ r.item.category.name }}</span></td>{% endmacro %}
+
+{% block title %}Reports{% endblock %}
+{% block main %}
+<h1>Reports</h1>
+<nav class="tabs" aria-label="Report type">
+  {% for value, label in [('stock', 'Stock on a date'), ('usage', 'Consumption'), ('received', 'Donations & purchases'), ('item', 'One item')] %}<a href="{{ url_for('app.reports', view=value, **keep) }}" {% if view == value %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+<form method="get" class="card filterform" id="report-form">
+  <input type="hidden" name="view" value="{{ view }}">
+  {% block filters %}{% endblock %}
+  <button>Show</button>
+</form>
+{% block report %}{% endblock %}
+{% endblock %}

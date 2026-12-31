@@ -14,7 +14,7 @@ One person can hold more than one role.
 
 `previous count + donations and purchases since − new count = used`
 
-- Usage is spread evenly over the days between two counts. That is how it is split into weeks, months or custom dates.
+- Usage is spread evenly over the days between two counts, but stock is never used before the day it arrived. That is how usage is split into weeks, months or custom dates, and how stock on a past date is estimated.
 - Usage since the last count isn't known until the next one.
 - A blank box in a count means "not counted". Enter 0 when an item has run out.
 - Enter the day's deliveries **before** saving that day's count. Entries on the same date are taken in the order they were typed in.
@@ -30,7 +30,7 @@ You need free accounts at [GitHub](https://github.com), [Neon](https://neon.com)
    - `SETUP_CODE`: any 8 or more characters
    - `MANDIR_NAME`: the name to show in the app
 4. When the deploy finishes, open the `onrender.com` address and create the first admin with your setup code.
-5. Under **More > Items and categories**, add your items. Under **More > People and logins**, add your volunteers. Make at least two admins.
+5. Under **More > Manage Items and Categories**, add your items. Under **More > Manage Users and Logins**, add your volunteers. Make at least two admins.
 
 To keep the app on a phone, open the address and choose **Add to Home Screen** from the browser menu.
 

@@ -9,7 +9,7 @@
 <fieldset>
   <legend>What can they do?</legend>
   <label class="check"><input type="checkbox" name="can_receive" {{ 'checked' if user.can_receive }}> Volunteer: add donations and purchases</label>
-  <label class="check"><input type="checkbox" name="can_count" {{ 'checked' if user.can_count }}> Stock auditor: enter stock counts</label>
+  <label class="check"><input type="checkbox" name="can_count" {{ 'checked' if user.can_count }}> Stock auditor: perform stock audits</label>
   <label class="check"><input type="checkbox" name="is_admin" {{ 'checked' if user.is_admin }}> Admin: everything, including reports, items and logins</label>
 </fieldset>
 {% endmacro %}

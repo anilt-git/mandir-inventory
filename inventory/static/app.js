@@ -88,7 +88,37 @@ if (finished) try { localStorage.removeItem(finished.dataset.clearDraft); } catc
 // Reports: show the date boxes only for custom dates.
 const report = $("#report-form");
 if (report) {
-  const update = () => document.querySelectorAll(".custom").forEach((el) => (el.hidden = report.elements.range.value !== "custom"));
+  const range = report.elements.range; // the "Stock on a date" report has a single date instead
+  const update = () => document.querySelectorAll(".custom").forEach((el) => (el.hidden = range.value !== "custom"));
   report.addEventListener("change", update);
   update();
+}
+
+// Reports: show the stock on the day under the pointer.
+const line = $("#line svg");
+if (line) {
+  const points = [...line.querySelectorAll("desc")].map((el) => ({ x: Number(el.dataset.x), text: el.textContent }));
+  const show = (event) => {
+    const box = line.getBoundingClientRect();
+    const x = ((event.clientX - box.left) / box.width) * 100;
+    const nearest = points.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+    $(".cursor").setAttribute("d", `M${nearest.x} 0V100`);
+    $("#readout").textContent = nearest.text;
+  };
+  line.addEventListener("pointermove", show);
+  line.addEventListener("pointerdown", show);
+}
+
+// Current Stock: open or close every category at once.
+const toggle = $("#toggle-all");
+if (toggle) {
+  const groups = [...document.querySelectorAll(".accordion")];
+  const allOpen = () => groups.every((group) => group.open);
+  const label = () => (toggle.textContent = allOpen() ? "Close all" : "Open all");
+  toggle.hidden = false;
+  toggle.addEventListener("click", () => {
+    const open = !allOpen();
+    groups.forEach((group) => (group.open = open));
+  });
+  groups.forEach((group) => group.addEventListener("toggle", label));
 }

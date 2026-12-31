@@ -1,0 +1,15 @@
+{% extends "_reports.html" %}
+{% block filters %}<label>Date <input type="date" name="date" value="{{ day }}" max="{{ latest }}" required></label>{% endblock %}
+{% block report %}
+<p>What was in stock at the end of <strong>{{ day|day }}</strong>.</p>
+{{ item_bars(graphs, 'In stock', ['closing']) }}
+<section class="card"><h2>All items on {{ day|day }}</h2>
+  <table>
+    <thead><tr><th>Item</th><th class="num">In stock</th><th class="num">Last audited by then</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>{{ item_cell(r) }}<td class="num"><strong>{{ amount(r.closing, r.item.unit, 'No records') }}</strong></td><td class="num">{{ r.audited|day }}</td></tr>
+    {% else %}<tr><td colspan="3">No items yet.</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="hint">Stock is exact on audit days. Between audits it is an estimate, and after the latest audit nothing is taken off until the next one.</p>
+</section>
+<p><a href="{{ url_for('app.export', name='stock', date=day) }}">Download this table</a></p>
+{% endblock %}

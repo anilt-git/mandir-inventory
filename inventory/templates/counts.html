@@ -1,9 +1,9 @@
-{% extends "base.html" %}{% from "_macros.html" import pager %}{% block title %}Stock counts{% endblock %}
+{% extends "base.html" %}{% from "_macros.html" import pager %}{% block title %}Stock audits{% endblock %}
 {% block main %}
-<h1>{{ 'Stock counts' if g.user.is_admin else 'My stock counts' }}</h1>
+<h1>{{ 'Stock audits' if g.user.is_admin else 'My stock audits' }}</h1>
 <ul class="menu">
 {% for c in rows %}<li><a href="{{ url_for('app.count_view', count_id=c.id) }}">{{ c.date|day }} <span class="hint">{{ c.lines|length }} item{{ '' if c.lines|length == 1 else 's' }}, {{ c.created_by.name }}</span></a></li>
-{% else %}<li class="empty">No counts yet. <a href="{{ url_for('app.count_new') }}">Start one</a></li>{% endfor %}
+{% else %}<li class="empty">No audits yet. <a href="{{ url_for('app.count_new') }}">Start one</a></li>{% endfor %}
 </ul>
 {{ pager('app.counts', page, more) }}
 {% endblock %}

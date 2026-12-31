@@ -1,0 +1,21 @@
+{% extends "_reports.html" %}
+{% block filters %}{{ range_filter(true) }}{% endblock %}
+{% block report %}
+<p>What came in from <strong>{{ start|day }}</strong> to <strong>{{ end|day }}</strong>.</p>
+<dl class="tiles">
+  <div><dt>Donations</dt><dd>{{ donations }}</dd></div>
+  <div><dt>Purchases</dt><dd>{{ purchases }}</dd></div>
+  <div><dt>Spent</dt><dd>{{ spent|money }}</dd></div>
+</dl>
+{{ item_bars(graphs, 'Donated and purchased', ['donated', 'purchased']) }}
+<section class="card"><h2>All items</h2>
+  <table class="stack">
+    <thead><tr><th>Item</th><th class="num">Donated</th><th class="num">Purchased</th><th class="num">Spent</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>{{ item_cell(r) }}<td class="num" data-label="Donated">{{ amount(r.donated, r.item.unit) }}</td><td class="num" data-label="Purchased">{{ amount(r.purchased, r.item.unit) }}</td><td class="num" data-label="Spent">{{ r.spent|money }}</td></tr>
+    {% else %}<tr><td colspan="4">No items yet.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+<section class="card"><h2>Spending per {{ by }}</h2>{{ bars(spending, money=true) }}</section>
+<p><a href="{{ url_for('app.entries') }}">See each donation and purchase</a></p>
+<p><a href="{{ url_for('app.export', name='report', **keep) }}">Download the full report</a></p>
+{% endblock %}

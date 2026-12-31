@@ -1,6 +1,6 @@
-{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Count {{ count.date|day }}{% endblock %}
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Audit {{ count.date|day }}{% endblock %}
 {% block main %}
-<h1>Stock count, {{ count.date|day }}</h1>
+<h1>Stock audit, {{ count.date|day }}</h1>
 <p>{{ lines|length }} item{{ '' if lines|length == 1 else 's' }} counted by {{ count.created_by.name }}.{% if count.note %} Note: {{ count.note }}{% endif %}</p>
 {% if request.args.get('saved') %}<div data-clear-draft="count-draft-{{ g.user.id }}"></div>{% endif %}
 <div class="card scroll">
@@ -17,9 +17,9 @@
   </tbody>
 </table>
 </div>
-{% if history %}<p class="hint">"Extra" means more was found than expected. Usually a donation or purchase wasn't entered, or an earlier count was too low.</p>{% endif %}
+{% if history %}<p class="hint">"Extra" means more was found than expected. Usually a donation or purchase wasn't entered, or an earlier audit was too low.</p>{% endif %}
 <div class="actions">
-  <a class="button" href="{{ url_for('app.count_edit', count_id=count.id) }}">Fix this count</a>
-  <form method="post" action="{{ url_for('app.count_remove', count_id=count.id) }}" data-confirm="Remove this whole count?">{{ csrf() }}<button class="secondary">Remove</button></form>
+  <a class="button" href="{{ url_for('app.count_edit', count_id=count.id) }}">Fix this audit</a>
+  <form method="post" action="{{ url_for('app.count_remove', count_id=count.id) }}" data-confirm="Remove this whole audit?">{{ csrf() }}<button class="secondary">Remove</button></form>
 </div>
 {% endblock %}

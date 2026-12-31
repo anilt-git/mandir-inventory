@@ -1,13 +1,13 @@
-{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Stock Count{% endblock %}
+{% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Perform Stock Audit{% endblock %}
 {% block main %}
-<h1>{{ 'Change Stock Count' if count else 'Stock Count' }}</h1>
+<h1>{{ 'Change Stock Audit' if count else 'Perform Stock Audit' }}</h1>
 {% if not groups %}<p class="card">There are no items yet. {% if g.user.is_admin %}<a href="{{ url_for('app.items') }}">Add your first items</a>.{% else %}Ask an admin to add some.{% endif %}</p>
 {% else %}
 <p>Enter what is on the shelf now. Leave a box blank if you didn't count that item, and enter 0 if it has run out.</p>
-<p class="hint">Make sure today's donations and purchases are entered before you save the count.</p>
+<p class="hint">Make sure today's donations and purchases are entered before you save the audit.</p>
 <form method="post" id="count-form" {% if not count %}data-draft="count-draft-{{ g.user.id }}"{% endif %}>{{ csrf() }}
   {% if not count %}<input type="hidden" name="token" value="{{ form.token }}">{% endif %}
-  <p class="flash" id="draft-note" hidden>We restored the count you hadn't saved. <button type="button" class="link" id="draft-clear">Start again</button></p>
+  <p class="flash" id="draft-note" hidden>We restored the audit you hadn't saved. <button type="button" class="link" id="draft-clear">Start again</button></p>
   <div class="card">
     <label>Date counted <input name="date" type="date" value="{{ form.date }}" max="{{ today }}" required></label>
     <label>Find an item <input type="search" id="find" placeholder="Rice, dal, oil"></label>
@@ -22,8 +22,8 @@
   </section>
   {% endfor %}
   <div class="card"><label>Note (optional) <input name="note" maxlength="200" value="{{ form.note }}"></label></div>
-  <div class="savebar"><span id="progress" aria-live="polite"></span><button>{{ 'Save changes' if count else 'Save count' }}</button></div>
+  <div class="savebar"><span id="progress" aria-live="polite"></span><button>{{ 'Save changes' if count else 'Save audit' }}</button></div>
 </form>
 {% endif %}
-{% if not count %}<p><a href="{{ url_for('app.counts') }}">See or fix past counts</a></p>{% endif %}
+{% if not count %}<p><a href="{{ url_for('app.counts') }}">See or fix past audits</a></p>{% endif %}
 {% endblock %}
