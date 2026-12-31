@@ -8,7 +8,9 @@ header { position: sticky; top: 0; z-index: 3; display: flex; justify-content: s
 .logout { min-height: 44px; padding: .4rem .9rem; color: var(--gray); background: #fff; border-color: var(--gray); font-weight: 400; }
 .whoami { min-width: 0; margin: 0 0 0 auto; text-align: right; font-size: .8rem; line-height: 1.3; }
 .whoami strong, .whoami span:not(.sr) { display: block; overflow-wrap: anywhere; }
-.brand { color: var(--gray); font: 400 1.5rem/1.1 var(--title); font-variant: small-caps; text-decoration: none; }
+.logo { display: block; margin: 0 auto .5rem; }
+.brand img { flex: none; }
+.brand { display: flex; align-items: center; gap: .6rem; color: var(--gray); font: 400 1.5rem/1.1 var(--title); font-variant: small-caps; text-decoration: none; }
 header nav { position: fixed; z-index: 2; inset: auto 0 0 0; display: flex; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 nav a { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 3.6rem; padding: .3rem .2rem; line-height: 1.2; text-align: center; text-decoration: none; color: var(--muted); font-size: .7rem; }
 nav a[aria-current] { color: var(--brand); font-weight: 700; box-shadow: inset 0 3px var(--brand); }
@@ -137,8 +139,14 @@ tbody tr:last-child > * { border-bottom: 0; }
 .savebar { position: sticky; bottom: calc(3.6rem + env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 1rem; margin-bottom: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 -2px 12px #0002; }
 @media (max-width: 79.99rem) {
   header { gap: .6rem; }
-  .brand { flex: none; max-width: 8.5rem; font-size: 1.25rem; }
+  .brand { flex: none; max-width: 10.5rem; gap: .4rem; font-size: 1.15rem; }
   .logout { padding: .4rem .6rem; }
+}
+@media (max-width: 27rem) {
+  .whoami { font-size: .72rem; }
+  .logout { font-size: .85rem; }
+  .brand { max-width: 8.6rem; font-size: 1rem; }
+  .brand img { width: 32px; height: 32px; }
 }
 @media (min-width: 80rem) {
   body { padding-bottom: 2rem; }

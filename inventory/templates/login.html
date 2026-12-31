@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}Sign in{% endblock %}
 {% block main %}
 <form method="post" class="card narrow">{{ csrf() }}
+  <img class="logo" src="{{ url_for('static', filename='logo.png') }}" alt="Mandir logo" width="96" height="96">
   <h1>Sign in</h1>
   <label>Username <input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" required></label>
   <label>Password <input name="password" type="password" autocomplete="current-password" required></label>

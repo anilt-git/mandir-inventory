@@ -78,3 +78,4 @@ DATABASE_URL='<Neon connection string>' .venv/bin/flask --app inventory reset-pa
 Missing tables are created when the app starts. Adding a column to an **existing** table also needs an `ALTER TABLE`, run in Neon's SQL editor before you deploy.
 
 Built with Flask, SQLAlchemy and PostgreSQL. Released under the [MIT License](LICENSE).
+The logo (`inventory/static/logo.png`) belongs to the Mandir and is not covered by that license; replace it if you reuse this app elsewhere.

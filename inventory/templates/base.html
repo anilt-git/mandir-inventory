@@ -15,7 +15,7 @@
   <a href="{{ url_for('app.' ~ endpoint) }}" {% if request.endpoint in ['app.' ~ endpoint] + also|list %}aria-current="page"{% endif %}>{{ label }}</a>
 {%- endmacro %}
 <header>
-  <a class="brand" href="{{ url_for('app.home') }}">{{ config.MANDIR_NAME }} <span>Inventory</span></a>
+  <a class="brand" href="{{ url_for('app.home') }}"><img src="{{ url_for('static', filename='logo.png') }}" alt="" width="40" height="40"><span>{{ config.MANDIR_NAME }} Inventory</span></a>
   {% if g.user and not g.user.must_change_password %}
   <nav aria-label="Main">
     {% if g.user.is_admin %}{{ tab('stock', 'Current Stock') }}{% endif %}
