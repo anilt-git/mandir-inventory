@@ -9,8 +9,14 @@
 </dl>
 {% if days_since is not none and days_since > 14 %}<p class="flash error">The last audit was {{ days_since }} days ago. Stock levels may be out of date.</p>{% endif %}
 {% if low %}
-<section class="card low"><h2>⚠ Running low</h2>
-  <ul>{% for item in low %}<li>{{ item.label }}: <strong>{{ history[item.id].stock|qty }} {{ item.unit }}</strong> left (alert at {{ item.low_level|qty }})</li>{% endfor %}</ul>
+<section class="card low"><h2>⚠ Running low <span class="hint">{{ low|length }} item{{ '' if low|length == 1 else 's' }}</span></h2>
+  <div class="low-groups">
+  {% for category, items in groups.items() %}{% set short = items|select('in', low)|list %}{% if short %}
+    <div class="low-group"><h3>{{ category }}</h3>
+      <ul>{% for item in short %}<li><span>{{ item.name }}</span><span class="num"><strong>{{ history[item.id].stock|qty }} {{ item.unit }}</strong> left <small>Alert at {{ item.low_level|qty }}</small></span></li>{% endfor %}</ul>
+    </div>
+  {% endif %}{% endfor %}
+  </div>
 </section>{% endif %}
 <p class="accordion-tools"><button type="button" class="link" id="toggle-all" hidden>Open all</button></p>
 <div class="grid">

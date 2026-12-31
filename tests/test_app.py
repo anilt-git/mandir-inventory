@@ -264,9 +264,10 @@ def fill(login):
 def test_stock_and_low_alert(login):
     fill(login)
     page = words(login("admin").get("/stock").get_data(as_text=True))
-    assert "Running low Rice – Basmati: 10 LB left" in page
+    assert "Running low 1 item Rice Basmati 10 LB left Alert at" in page  # grouped under its category
     receive(login("vol"), quantity="25")
-    assert "Basmati 35 LB" in words(login("admin").get("/stock").get_data(as_text=True))
+    page = words(login("admin").get("/stock").get_data(as_text=True))
+    assert "Basmati 35 LB" in page and "Running low" not in page
 
 
 def report(login, query):
