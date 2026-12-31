@@ -4,7 +4,7 @@
 {% if not groups %}
 <p class="card">There are no items yet. {% if g.user.is_admin %}<a href="{{ url_for('app.items') }}">Add your first items</a>.{% else %}Ask an admin to add some.{% endif %}</p>
 {% else %}
-<form method="post" class="card" id="receive-form">{{ csrf() }}
+<form method="post" class="card fields" id="receive-form">{{ csrf() }}
   <input type="hidden" name="token" value="{{ form.token }}">
   <fieldset class="choice">
     <legend>What is it?</legend>
@@ -25,8 +25,8 @@
   <div class="pair">
     <label>Packs or bags <input name="packs" inputmode="numeric" value="{{ form.packs }}" required></label>
     <label>Quantity in each<span class="unit" id="unit"></span> <input name="quantity" inputmode="decimal" value="{{ form.quantity }}" required></label>
+    <p class="total" id="total" aria-live="polite"></p>
   </div>
-  <p class="total" id="total" aria-live="polite"></p>
   <label id="cost">Total cost ({{ config.CURRENCY }}) <input name="cost" inputmode="decimal" value="{{ form.cost }}"></label>
   <label>Donor or store (optional) <input name="party" maxlength="80" value="{{ form.party }}"></label>
   <label>Date received <input name="date" type="date" value="{{ form.date }}" max="{{ today }}" required></label>

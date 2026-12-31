@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% from "_macros.html" import pager %}{% block title %}Activity{% endblock %}
 {% block main %}
 <h1>Activity history</h1>
-<ul class="list">{% for a in rows %}<li><div><strong>{{ a.what }}</strong><span class="hint">{{ a.who }} · {{ a.at|localtime }}</span></div></li>{% endfor %}</ul>
+<ul class="list log">{% for a in rows %}<li><div><strong>{{ a.what }}</strong><span class="hint">{{ a.who }} · {{ a.at|localtime }}</span></div></li>{% endfor %}</ul>
 {{ pager('app.activity', page, more) }}
 {% endblock %}

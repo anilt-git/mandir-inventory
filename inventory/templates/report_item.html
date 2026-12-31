@@ -16,6 +16,8 @@
   <div><dt>Used</dt><dd>{{ amount(selected.used, unit) }}</dd>{% if selected.weekly %}<dd class="hint">{{ amount(selected.weekly, unit) }} a week</dd>{% endif %}</div>
   <div><dt>Stock at end</dt><dd>{{ amount(selected.closing, unit, 'No records') }}</dd></div>
 </dl>
+<div class="chart-table">
+<div>
 {% if story.points|length > 1 %}
 <section class="card"><h2>Stock level ({{ unit }})</h2>
   <div class="line" id="line">
@@ -35,6 +37,7 @@
   {{ legend(['donated', 'purchased', 'used']) }}
   {{ bars(story.steps) }}
 </section>
+</div>
 <section class="card"><h2>Table per {{ by }} ({{ unit }})</h2>
   <table class="stack">
     <thead><tr><th>Dates</th><th class="num">Donated</th><th class="num">Purchased</th>{% if selected.found %}<th class="num">Found</th>{% endif %}<th class="num">Used</th><th class="num">Stock at end</th></tr></thead>
@@ -43,5 +46,6 @@
   </table>
   <p class="hint">Use is worked out from stock audits and spread over the days between them.{% if selected.found %} "Found" is stock an audit counted beyond what had been recorded, including the first audit.{% endif %} Last audited: {{ selected.history.last_count|day }}.</p>
 </section>
+</div>
 {% endif %}
 {% endblock %}

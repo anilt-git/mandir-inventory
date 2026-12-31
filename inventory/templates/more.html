@@ -1,6 +1,9 @@
 {% extends "base.html" %}{% block title %}More{% endblock %}
 {% block main %}
 <h1>More</h1>
+<div class="grid">
+<section>
+{% if g.user.is_admin %}<h2>Manage</h2>{% endif %}
 <ul class="menu">
   {% if g.user.is_admin %}
   <li><a href="{{ url_for('app.items') }}">Manage Items and Categories</a></li>
@@ -13,7 +16,9 @@
   {% endif %}
   <li><a href="{{ url_for('app.password') }}">Change password</a></li>
 </ul>
+</section>
 {% if g.user.is_admin %}
+<section>
 <h2>Download for Excel or Google Sheets</h2>
 <ul class="menu">
   <li><a href="{{ url_for('app.export', name='stock') }}">Current stock</a></li>
@@ -21,5 +26,7 @@
   <li><a href="{{ url_for('app.export', name='counts') }}">Stock audits</a></li>
   <li><a href="{{ url_for('app.export', name='visitors') }}">Devotee counts</a></li>
 </ul>
+</section>
 {% endif %}
+</div>
 {% endblock %}

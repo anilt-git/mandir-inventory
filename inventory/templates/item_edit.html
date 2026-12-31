@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% from "_macros.html" import csrf %}{% block title %}{{ item.label }}{% endblock %}
 {% block main %}
 <h1>{{ item.label }}</h1>
-<form method="post" class="card">{{ csrf() }}
+<form method="post" class="card fields">{{ csrf() }}
   <label>Category <input name="category" list="categories" maxlength="60" value="{{ item.category.name }}" autocomplete="off" required></label>
   <datalist id="categories">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
   <label>Type <input name="name" maxlength="60" value="{{ item.name }}" required></label>

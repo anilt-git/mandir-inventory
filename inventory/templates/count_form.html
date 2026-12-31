@@ -8,10 +8,11 @@
 <form method="post" id="count-form" {% if not count %}data-draft="count-draft-{{ g.user.id }}"{% endif %}>{{ csrf() }}
   {% if not count %}<input type="hidden" name="token" value="{{ form.token }}">{% endif %}
   <p class="flash" id="draft-note" hidden>We restored the audit you hadn't saved. <button type="button" class="link" id="draft-clear">Start again</button></p>
-  <div class="card">
+  <div class="card fields">
     <label>Date counted <input name="date" type="date" value="{{ form.date }}" max="{{ today }}" required></label>
     <label>Find an item <input type="search" id="find" placeholder="Rice, dal, oil"></label>
   </div>
+  <div class="packed">
   {% for category, items in groups.items() %}
   <section class="card count-group">
     <h2>{{ category }}</h2>
@@ -21,6 +22,7 @@
     {% endfor %}
   </section>
   {% endfor %}
+  </div>
   <div class="card"><label>Note (optional) <input name="note" maxlength="200" value="{{ form.note }}"></label></div>
   <div class="savebar"><span id="progress" aria-live="polite"></span><button>{{ 'Save changes' if count else 'Save audit' }}</button></div>
 </form>

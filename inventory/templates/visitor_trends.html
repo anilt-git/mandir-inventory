@@ -20,6 +20,7 @@
   <div><dt>Average per day</dt><dd>{{ people(total / days) }}</dd></div>
   <div><dt>Days counted</dt><dd>{{ people(days) }}</dd></div>
 </dl>
+<div class="chart-table">
 <section class="card"><h2>{{ 'Average devotees per session' if averaged else 'Devotees per session' }}</h2>
   <p class="legend">{% for key, label in sessions.items() %}<span><i class="key {{ key }}"></i>{{ label }}</span>{% endfor %}</p>
   <div class="columns-chart">
@@ -46,6 +47,7 @@
   </table>
   <p class="hint">Sessions with no entry show "–" and aren't counted as zero.{% if view == 'custom' and averaged %} Long ranges are averaged by month. Choose one day of the week or fewer dates to see each date.{% endif %}</p>
 </section>
+</div>
 {% endif %}
 <p><a href="{{ url_for('app.export', name='visitors') }}">Download all devotee counts</a></p>
 {% endblock %}

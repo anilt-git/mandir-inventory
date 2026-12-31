@@ -40,7 +40,7 @@ legend { font-weight: 600; margin-bottom: .25rem; padding: 0; }
 .choice label:has(:checked) { border-color: var(--brand); background: #f0f0fa; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: end; }
 .unit { color: var(--muted); font-weight: 400; }
-.total { margin: -.25rem 0 1rem; font-weight: 600; }
+.total { grid-column: 1 / -1; margin: -1rem 0 1rem; font-weight: 600; }
 .total:empty { display: none; }
 button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: .6rem 1.5rem; font: inherit; font-weight: 700; color: #fff; background: var(--action); border: 1px solid var(--action); border-radius: 1.6rem; text-decoration: none; cursor: pointer; }
 .card > button { width: 100%; }
@@ -104,7 +104,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 .column { flex: 1 0 3.4rem; max-width: 9rem; text-align: center; font-size: .75rem; line-height: 1.2; color: var(--muted); }
 .many .column { flex-basis: .75rem; min-width: 0; }
 .many .column span { display: block; width: 0; white-space: nowrap; }
-.many .column:nth-last-child(-n+4) span { visibility: hidden; }
+.many .column:nth-last-child(-n+4) span { overflow: hidden; }
 .column svg { display: block; height: 12rem; margin-bottom: .3rem; border-bottom: 1px solid #999; }
 .column line { stroke: var(--line); }
 .column:hover rect, .column.picked rect { filter: brightness(.85); }
@@ -147,6 +147,8 @@ tbody tr:last-child > * { border-bottom: 0; }
   .logout { font-size: .85rem; }
   .brand { max-width: 8.6rem; font-size: 1rem; }
   .brand img { width: 32px; height: 32px; }
+  .choice label { gap: .4rem; padding: 0 .5rem; }
+  .count-row { grid-template-columns: minmax(0, 1fr) 6rem 3.7rem; gap: .5rem; overflow-wrap: anywhere; }
 }
 @media (min-width: 80rem) {
   body { padding-bottom: 2rem; }
@@ -157,4 +159,38 @@ tbody tr:last-child > * { border-bottom: 0; }
   header nav a { padding: 1rem .7rem; font-size: .8rem; white-space: nowrap; }
   header nav a[aria-current] { box-shadow: inset 0 -3px var(--brand); }
   .savebar { bottom: 1rem; }
+}
+
+/* Laptops and desktops: put things side by side instead of leaving wide empty margins. */
+@media (min-width: 64rem) {
+  main { max-width: 100rem; padding: 1rem 2rem; }
+  .grid, .side, .fields { display: grid; column-gap: 1.25rem; align-items: start; }
+  .grid { grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); }
+  .side { grid-template-columns: minmax(20rem, 27rem) minmax(0, 1fr); }
+  .side.flip { grid-template-columns: minmax(0, 1fr) minmax(20rem, 27rem); }
+  .packed { columns: 22rem; column-gap: 1.25rem; }
+  .packed > * { break-inside: avoid; }
+  .packed > section:not(.card) > h2 { margin-top: 0; }
+  .fields { grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+  .fields > .choice, .fields > button { grid-column: 1 / -1; }
+  .fields > .choice { max-width: 30rem; }
+  .fields > button { width: auto; min-width: 14rem; justify-self: start; }
+  .tabs { grid-template-columns: repeat(auto-fit, minmax(9rem, 14rem)); }
+  .filterform { grid-template-columns: repeat(auto-fit, minmax(9rem, 14rem)); }
+  .low ul { columns: 22rem; }
+  .low li { break-inside: avoid; }
+  .log li > div, .log li > a { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: baseline; }
+  .column { max-width: 12rem; }
+  .many .column { flex-basis: .5rem; }
+  .column svg, .columns-chart .line-scale, .line svg { height: 17rem; }
+}
+@media (min-width: 75rem) {
+  .chart-table { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); column-gap: 1.25rem; align-items: start; }
+}
+/* Keep the form or graph in view beside a long list, but only where all of it fits. */
+@media (min-width: 64rem) and (min-height: 46rem) {
+  .side > form { position: sticky; top: 5rem; }
+}
+@media (min-width: 75rem) and (min-height: 40rem) {
+  .chart-table > section:first-child { position: sticky; top: 5rem; }
 }

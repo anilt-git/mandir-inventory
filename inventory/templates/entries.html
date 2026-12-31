@@ -3,7 +3,7 @@
 <h1>{{ 'Donations and purchases' if g.user.is_admin else 'My entries' }}</h1>
 <p class="filters">{% for value, label in [('', 'All'), ('donation', 'Donations'), ('purchase', 'Purchases')] %}<a href="{{ url_for('app.entries', kind=value or none) }}" {% if kind == value %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</p>
 <p class="hint">Made a mistake? Remove the entry and add it again.</p>
-<ul class="list">
+<ul class="list log">
 {% for r in rows %}
   <li>
     <div>

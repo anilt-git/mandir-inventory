@@ -7,7 +7,9 @@
   <div><dt>Purchases</dt><dd>{{ purchases }}</dd></div>
   <div><dt>Spent</dt><dd>{{ spent|money }}</dd></div>
 </dl>
-{{ item_bars(graphs, 'Donated and purchased', ['donated', 'purchased']) }}
+<div class="chart-table">
+<div>{{ item_bars(graphs, 'Donated and purchased', ['donated', 'purchased']) }}</div>
+<div>
 <section class="card"><h2>All items</h2>
   <table class="stack">
     <thead><tr><th>Item</th><th class="num">Donated</th><th class="num">Purchased</th><th class="num">Spent</th></tr></thead>
@@ -16,6 +18,8 @@
   </table>
 </section>
 <section class="card"><h2>Spending per {{ by }}</h2>{{ bars(spending, money=true) }}</section>
+</div>
+</div>
 <p><a href="{{ url_for('app.entries') }}">See each donation and purchase</a></p>
 <p><a href="{{ url_for('app.export', name='report', **keep) }}">Download the full report</a></p>
 {% endblock %}

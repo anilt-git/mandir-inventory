@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% from "_macros.html" import pager %}{% block title %}Stock audits{% endblock %}
 {% block main %}
 <h1>{{ 'Stock audits' if g.user.is_admin else 'My stock audits' }}</h1>
-<ul class="menu">
+<ul class="menu log">
 {% for c in rows %}<li><a href="{{ url_for('app.count_view', count_id=c.id) }}">{{ c.date|day }} <span class="hint">{{ c.lines|length }} item{{ '' if c.lines|length == 1 else 's' }}, {{ c.created_by.name }}</span></a></li>
 {% else %}<li class="empty">No audits yet. <a href="{{ url_for('app.count_new') }}">Start one</a></li>{% endfor %}
 </ul>

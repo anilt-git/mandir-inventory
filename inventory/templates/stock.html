@@ -13,6 +13,7 @@
   <ul>{% for item in low %}<li>{{ item.label }}: <strong>{{ history[item.id].stock|qty }} {{ item.unit }}</strong> left (alert at {{ item.low_level|qty }})</li>{% endfor %}</ul>
 </section>{% endif %}
 <p class="accordion-tools"><button type="button" class="link" id="toggle-all" hidden>Open all</button></p>
+<div class="grid">
 {% for category, items in groups.items() %}
 {% set low_here = items|select('in', low)|list|length %}
 <details class="card accordion"><summary><h2>{{ category }}</h2> <span class="hint">{{ items|length }} item{{ '' if items|length == 1 else 's' }}{% if low_here %} · ⚠ {{ low_here }} low{% endif %}</span></summary>
@@ -24,6 +25,7 @@
   </table>
 </details>
 {% endfor %}
+</div>
 <p class="hint">In stock is the last audit plus everything received since. Anything used since the last audit isn't known yet.</p>
 {% endif %}
 {% endblock %}

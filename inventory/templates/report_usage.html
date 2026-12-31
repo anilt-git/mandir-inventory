@@ -2,7 +2,8 @@
 {% block filters %}{{ range_filter(false) }}{% endblock %}
 {% block report %}
 <p>What was used from <strong>{{ start|day }}</strong> to <strong>{{ end|day }}</strong>.</p>
-{{ item_bars(graphs, 'Most used', ['used']) }}
+<div class="chart-table">
+<div>{{ item_bars(graphs, 'Most used', ['used']) }}</div>
 <section class="card"><h2>All items</h2>
   <table>
     <thead><tr><th>Item</th><th class="num">Used</th><th class="num">Average per week</th></tr></thead>
@@ -11,5 +12,6 @@
   </table>
   <p class="hint">Tap an item to see its use by week or month. Use is worked out from stock audits, so anything used since the latest audit isn't included yet.</p>
 </section>
+</div>
 <p><a href="{{ url_for('app.export', name='report', **keep) }}">Download the full report</a></p>
 {% endblock %}

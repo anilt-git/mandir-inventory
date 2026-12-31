@@ -2,6 +2,7 @@
 {% block main %}
 <h1>Devotee Count</h1>
 {% include "_visitor_tabs.html" %}
+<div class="side">
 <form method="post" class="card" id="visitor-form" data-saved-url="{{ url_for('app.visitors_saved') }}">{{ csrf() }}
   <input type="hidden" name="seen" value="{{ form.seen }}">
   <label>Date <input name="date" type="date" value="{{ form.date }}" max="{{ latest }}" required></label>
@@ -14,6 +15,7 @@
   <label>Note (optional) <input name="note" maxlength="200" value="{{ form.note }}" placeholder="Diwali, heavy snow"></label>
   <button>Save</button>
 </form>
+<section>
 <h2>Recent counts</h2>
 <ul class="list">
 {% for v in recent %}
@@ -29,4 +31,6 @@
   </li>
 {% else %}<li>No counts yet.</li>{% endfor %}
 </ul>
+</section>
+</div>
 {% endblock %}
