@@ -35,4 +35,5 @@
 </form>
 {% endif %}
 <p><a href="{{ url_for('app.entries') }}">See or fix past entries</a></p>
+{% if g.user.only_volunteer %}<p><a href="{{ url_for('app.password') }}">Change password</a></p>{% endif %}
 {% endblock %}

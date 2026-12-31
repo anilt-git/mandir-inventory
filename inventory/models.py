@@ -33,6 +33,10 @@ class User(db.Model):
         return {"receive": self.can_receive, "count": self.can_count}.get(permission, False)
 
     @property
+    def only_volunteer(self):
+        return self.can_receive and not self.can_count and not self.is_admin
+
+    @property
     def role_names(self):
         names = [("Admin", self.is_admin), ("Volunteer", self.can_receive), ("Stock auditor", self.can_count)]
         return ", ".join(name for name, held in names if held)

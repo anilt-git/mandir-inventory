@@ -103,6 +103,14 @@ def test_volunteer_and_auditor_pages(login):
     assert [both.get(p).status_code for p in ("/receive", "/counts/new")] == [200, 200]
 
 
+def test_volunteer_has_no_more_menu_but_keeps_its_links(login):
+    page = login("vol").get("/receive").get_data(as_text=True)
+    assert 'href="/more"' not in page
+    assert 'href="/entries"' in page and 'href="/password"' in page
+    for username in ("admin", "aud", "both"):
+        assert 'href="/more"' in login(username).get("/password").get_data(as_text=True)
+
+
 def test_admin_menu_names_and_accordion(login):
     more = login("admin").get("/more").get_data(as_text=True)
     assert "Manage Items and Categories" in more and "Manage Users and Logins" in more
@@ -147,7 +155,7 @@ def test_header_shows_nobody_when_signed_out(app):
 
 
 @pytest.mark.parametrize("username, menu", [
-    ("admin", "Current Stock Add New Stock Perform Stock Audit Reports More"), ("vol", "Add New Stock More"),
+    ("admin", "Current Stock Add New Stock Perform Stock Audit Reports More"), ("vol", "Add New Stock"),
     ("aud", "Perform Stock Audit More"), ("both", "Add New Stock Perform Stock Audit More")])
 def test_menu_and_logout(login, username, menu):
     client = login(username)
